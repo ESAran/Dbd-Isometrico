@@ -165,7 +165,10 @@ const gates = [
 const hooks = [
   [10.65, 13.0], [32.4, 12.24], [20.8, 23.1], [14.95, 29.9], [41.65, 28.2], [28.5, 5.5],
 ].map(([x, y]) => ({ x, y, approach: { x: x - 0.47, y: y + 0.12 }, w: 0.24, d: 0.24, kind: 'hook', victim: null }));
-const repairSeconds = 5.5;
+const repairSeconds = 12;
+const survivorWalkSpeed = 2.6;
+const survivorRunSpeed = 4.2;
+const killerSpeedMultiplier = 1.10;
 const gateSeconds = 3;
 const palletBreakSeconds = 1.15;
 
@@ -1032,7 +1035,7 @@ function navigate(character, target, speed, seconds) {
   }
 }
 
-const huntSpeed = 4.78;
+const huntSpeed = survivorRunSpeed * killerSpeedMultiplier;
 
 function separation(first, second) {
   return Math.hypot(first.x - second.x, first.y - second.y);
@@ -1167,12 +1170,20 @@ function trySurvivorVault(survivor) {
   return false;
 }
 
-function repairGenerator(generator, seconds) {
-  generator.progress = Math.min(1, generator.progress + seconds / repairSeconds);
-  if (generator.progress === 1) round.nextOrders = 0;
+function countRepairer(repairers, generator) {
+  repairers.set(generator, (repairers.get(generator) || 0) + 1);
 }
 
-function advanceSurvivor(survivor, seconds, workedGates) {
+function advanceRepairs(repairers, seconds) {
+  for (const [generator, count] of repairers) {
+    const rate = Math.min(1.5, 1 + (count - 1) * 0.25);
+    generator.progress = Math.min(1, generator.progress + seconds * rate / repairSeconds);
+    if (generator.progress === 1) round.nextOrders = 0;
+  }
+  if (round.repair?.progress === 1) round.repair = null;
+}
+
+function advanceSurvivor(survivor, seconds, workedGates, repairers) {
   survivor.moving = false;
   survivor.repairing = null;
   if (survivor.state !== 'free') return;
@@ -1184,7 +1195,7 @@ function advanceSurvivor(survivor, seconds, workedGates) {
   const { type, target, point } = survivor.intent;
   if (type === 'flee') {
     dropWhileFleeing(survivor);
-    if (!trySurvivorVault(survivor)) navigate(survivor, point, 4.2, seconds);
+    if (!trySurvivorVault(survivor)) navigate(survivor, point, survivorRunSpeed, seconds);
     return;
   }
   if ((type === 'rescue' && !target.victim) || (type === 'repair' && target.progress === 1)) {
@@ -1197,7 +1208,7 @@ function advanceSurvivor(survivor, seconds, workedGates) {
   } else if (type === 'rescue') rescue(target, survivor);
   else if (type === 'repair') {
     survivor.repairing = target;
-    repairGenerator(target, seconds);
+    countRepairer(repairers, target);
   } else if (target.open) escapeThroughGate(survivor);
   else advanceGate(target, seconds, workedGates);
 }
@@ -1238,16 +1249,14 @@ function advanceRound(seconds, tryingToMove) {
   if (!round.active) return;
   round.time += seconds;
   const workedGates = new Set();
+  const repairers = new Map();
   for (const survivor of survivors) {
     survivor.safeFor = Math.max(0, survivor.safeFor - seconds);
     survivor.vaultCooldown = Math.max(0, survivor.vaultCooldown - seconds);
   }
   if (round.repair) {
     if (tryingToMove || player.state !== 'free' || !canReach(player, round.repair, 1.10)) round.repair = null;
-    else {
-      repairGenerator(round.repair, seconds);
-      if (round.repair.progress === 1) round.repair = null;
-    }
+    else countRepairer(repairers, round.repair);
   }
   if (round.opening) {
     if (tryingToMove || player.state !== 'free' || round.opening.open || !canReach(player, round.opening.control, 1.10)) round.opening = null;
@@ -1263,9 +1272,10 @@ function advanceRound(seconds, tryingToMove) {
   }
   for (const survivor of survivors) {
     if (!round.active) return;
-    if (survivor !== player) advanceSurvivor(survivor, seconds, workedGates);
+    if (survivor !== player) advanceSurvivor(survivor, seconds, workedGates, repairers);
   }
   if (!round.active) return;
+  advanceRepairs(repairers, seconds);
   if (round.mode === 'survivor') advanceKiller(seconds);
   if (round.carrying) {
     const victim = round.carrying;
@@ -1423,7 +1433,8 @@ function update(seconds) {
     const direction = unprojectVector(horizontal, vertical);
     const distance = Math.hypot(direction.x, direction.y);
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const speed = player === killer ? (round.carrying ? 2.24 : running ? 4.8 : 3.15) : running ? 4.2 : 2.6;
+    const baseSpeed = running ? survivorRunSpeed : survivorWalkSpeed;
+    const speed = player === killer ? (round.carrying ? 2.24 : baseSpeed * killerSpeedMultiplier) : baseSpeed;
     const step = speed * seconds / distance;
     const nextX = player.x + direction.x * step;
     const nextY = player.y + direction.y * step;

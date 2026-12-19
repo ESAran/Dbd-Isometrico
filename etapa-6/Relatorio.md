@@ -2,7 +2,7 @@
 
 ## Ritmo da partida
 
-Os **quatro sobreviventes**, os **cinco geradores** e os **dois portões** continuam no Pátio da Fundição. O reparo individual passou de 6 para **5,5 segundos**. Cada portão agora leva **3 segundos** para abrir. A abertura pode ser pausada com **E** ou ao se afastar, e o progresso fica salvo na rodada.
+Os **quatro sobreviventes**, os **cinco geradores** e os **dois portões** continuam no Pátio da Fundição. Na primeira versão da etapa 6, o reparo individual passou de 6 para **5,5 segundos**. Cada portão passou a levar **3 segundos** para abrir. A abertura pode ser pausada com **E** ou ao se afastar, e o progresso fica salvo na rodada.
 
 A corrida do assassino controlado pelo jogador ficou mais rápida. O perseguidor automático ganha terreno em linha reta, enquanto os sobreviventes podem interromper a perseguição usando janelas, pallets e desvios. O fim da partida mostra o tempo, as capturas e os resgates para ajudar nos próximos ajustes.
 
@@ -24,3 +24,11 @@ O piso da cabana ganhou tábuas. O galpão usa placas de concreto e os corredore
 | Abertura do jogo no Chrome | O jogo iniciou com áudio, cenário e bots. A interface também se ajustou a uma janela de 540 px. |
 
 Os tempos são de cenários reproduzíveis no navegador e servem como referência inicial para partidas jogadas por pessoas.
+
+## Revisão após o teste do jogador
+
+O reparo solo agora leva **12 segundos**. Com dois sobreviventes, leva **9,6 segundos**. Com três ou quatro, leva **8 segundos**. A ajuda conta tanto para o jogador como para os bots, e interromper o reparo mantém o progresso.
+
+Em corrida, o sobrevivente percorre **4,2 unidades por segundo** e o assassino **4,62**, uma vantagem de **10%** para o assassino controlado pelo jogador ou pelo bot. O assassino desacelera ao carregar alguém.
+
+No Chrome, medi as velocidades, os tempos de reparo e a pausa. As partidas simuladas também chegaram ao fim. Com o assassino bot ativo, a fuga aconteceu em 83,8 segundos, com três capturas e dois resgates. Com o assassino humano parado, a fuga aconteceu em 38,2 segundos. Esses valores são uma base para a próxima rodada de testes.
