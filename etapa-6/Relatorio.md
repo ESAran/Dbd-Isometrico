@@ -27,8 +27,20 @@ Os tempos são de cenários reproduzíveis no navegador e servem como referênci
 
 ## Revisão após o teste do jogador
 
-O reparo solo agora leva **12 segundos**. Com dois sobreviventes, leva **9,6 segundos**. Com três ou quatro, leva **8 segundos**. A ajuda conta tanto para o jogador como para os bots, e interromper o reparo mantém o progresso.
+Na primeira revisão, o reparo solo passou a levar **12 segundos**. Com dois sobreviventes, levava **9,6 segundos**. Com três ou quatro, levava **8 segundos**. A ajuda conta tanto para o jogador como para os bots, e interromper o reparo mantém o progresso.
 
-Em corrida, o sobrevivente percorre **4,2 unidades por segundo** e o assassino **4,62**, uma vantagem de **10%** para o assassino controlado pelo jogador ou pelo bot. O assassino desacelera ao carregar alguém.
+Na primeira revisão, o sobrevivente corria a **4,2 unidades por segundo** e o assassino a **4,62**, uma vantagem de **10%** para o assassino controlado pelo jogador ou pelo bot. O assassino desacelera ao carregar alguém.
 
 No Chrome, medi as velocidades, os tempos de reparo e a pausa. As partidas simuladas também chegaram ao fim. Com o assassino bot ativo, a fuga aconteceu em 83,8 segundos, com três capturas e dois resgates. Com o assassino humano parado, a fuga aconteceu em 38,2 segundos. Esses valores são uma base para a próxima rodada de testes.
+
+### Reparo dobrado
+
+O reparo agora leva **24 segundos** com um sobrevivente, **19,2 segundos** com dois e **16 segundos** com três ou quatro. Os ganhos de trabalhar em equipe mantêm a mesma proporção.
+
+A vantagem de corrida do assassino passou a **15%**. O sobrevivente corre a **4,2 unidades por segundo** e o assassino a **4,83**, com jogador ou bot no controle.
+
+### Encerramento da partida
+
+A primeira fuga conta no placar e os demais sobreviventes continuam jogando. Se o personagem controlado escapar, o controle passa para outro sobrevivente livre. A rodada termina quando os quatro estiverem fora ou nos ganchos. O resultado preserva a vitória dos sobreviventes se houve ao menos uma fuga, com a quantidade de fugitivos no placar.
+
+No Chrome, verifiquei os três tempos de reparo e a vantagem de velocidade. As três primeiras fugas mantiveram a partida ativa e a resolução do quarto sobrevivente encerrou a rodada. Também testei a vitória do assassino com quatro sobreviventes nos ganchos e simulei partidas completas nas duas perspectivas.

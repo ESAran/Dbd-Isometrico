@@ -165,10 +165,10 @@ const gates = [
 const hooks = [
   [10.65, 13.0], [32.4, 12.24], [20.8, 23.1], [14.95, 29.9], [41.65, 28.2], [28.5, 5.5],
 ].map(([x, y]) => ({ x, y, approach: { x: x - 0.47, y: y + 0.12 }, w: 0.24, d: 0.24, kind: 'hook', victim: null }));
-const repairSeconds = 12;
+const repairSeconds = 24;
 const survivorWalkSpeed = 2.6;
 const survivorRunSpeed = 4.2;
-const killerSpeedMultiplier = 1.10;
+const killerSpeedMultiplier = 1.15;
 const gateSeconds = 3;
 const palletBreakSeconds = 1.15;
 
@@ -730,6 +730,7 @@ function roundAction() {
 
 function actionAtPlayer() {
   if (round.winner) return { text: 'Reinicie para jogar outra partida' };
+  if (player.state === 'escaped') return { text: 'Você escapou · A partida continua' };
   if (player.state !== 'free') return { text: 'Sobrevivente capturado' };
   if (player.vault) return { text: player.vault.kind === 'pallet' ? 'Saltando o pallet' : 'Saltando pela janela' };
   if (player.breaking) return { text: 'Quebrando pallet' };
@@ -810,6 +811,11 @@ function finishRound(winner) {
   keys.clear();
 }
 
+function resolveRound() {
+  if (survivors.some(survivor => survivor.state === 'free' || survivor.state === 'carried')) return;
+  finishRound(survivors.some(survivor => survivor.state === 'escaped') ? 'survivor' : 'killer');
+}
+
 function putOnHook(hook) {
   const victim = round.carrying;
   hook.victim = victim;
@@ -820,7 +826,7 @@ function putOnHook(hook) {
   round.nextHunt = 0;
   round.nextOrders = 0;
   killer.nextPlan = 0;
-  if (survivors.every(survivor => survivor.state === 'hooked')) finishRound('killer');
+  resolveRound();
 }
 
 function rescue(hook, rescuer = player) {
@@ -874,7 +880,16 @@ function advanceGate(gate, seconds, workedGates) {
 
 function escapeThroughGate(survivor) {
   survivor.state = 'escaped';
-  finishRound('survivor');
+  survivor.moving = false;
+  clearSurvivorIntent(survivor);
+  round.nextOrders = 0;
+  round.nextHunt = 0;
+  if (survivor === player) {
+    round.repair = null;
+    round.opening = null;
+    switchSurvivor();
+  }
+  resolveRound();
 }
 
 function interact() {
@@ -1275,6 +1290,7 @@ function advanceRound(seconds, tryingToMove) {
     if (survivor !== player) advanceSurvivor(survivor, seconds, workedGates, repairers);
   }
   if (!round.active) return;
+  if (round.mode === 'survivor' && player.state !== 'free') switchSurvivor();
   advanceRepairs(repairers, seconds);
   if (round.mode === 'survivor') advanceKiller(seconds);
   if (round.carrying) {
@@ -1398,7 +1414,8 @@ function updateFeedback() {
   const players = survivors.map(survivor => survivor.name + ' ' + survivorLabels[survivor.state] + (survivor === player ? ' (você)' : '')).join(' · ');
   const time = Math.floor(round.time);
   const clock = Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0');
-  const resultDetails = result + ' · ' + clock + ' · Capturas ' + round.captures + ' · Resgates ' + round.rescues;
+  const escapes = survivors.filter(survivor => survivor.state === 'escaped').length;
+  const resultDetails = result + ' · ' + clock + ' · Fugas ' + escapes + '/' + survivors.length + ' · Capturas ' + round.captures + ' · Resgates ' + round.rescues;
   const labels = [
     [hint, actionAtPlayer().text], [status, result ? resultDetails : round.active ? 'Partida local · ' + clock : 'Treino livre'],
     [generatorCount, 'Geradores ' + count + ' / ' + generators.length], [survivorStatus, players],
