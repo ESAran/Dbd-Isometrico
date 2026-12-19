@@ -14,9 +14,9 @@ Abra [index.html](index.html) em um navegador de desktop e clique em **Iniciar p
 | E | Interagir com geradores, janelas, pallets, ganchos e portões |
 | Q | Trocar entre sobreviventes livres |
 
-Os sobreviventes reparam cinco geradores para liberar dois portões. O assassino captura sobreviventes e os leva aos ganchos. A partida termina quando todos os sobreviventes estiverem fora ou nos ganchos. O placar mostra quantos escaparam.
+Os sobreviventes reparam cinco geradores para liberar dois portões. O assassino captura sobreviventes e os leva aos ganchos. A rodada termina quando os quatro tiverem escapado ou sido eliminados. Se ninguém puder resgatar, quem ficou no gancho é eliminado. O placar mostra os dois totais.
 
-Na versão atual, um reparo solo leva **24 segundos**. A ajuda de outros sobreviventes acelera o reparo até o mínimo de **16 segundos**. O assassino corre **15% mais rápido** que o sobrevivente. Abrir um portão leva 3 segundos. Sair de perto pausa a interação e preserva o progresso. O resumo final mostra o tempo da rodada, as fugas, as capturas e os resgates.
+Um reparo solo leva **48 segundos**, ou **38,4** com dois sobreviventes e **32** com três ou quatro. Abrir um portão leva **6 segundos**. Sair de perto pausa a interação e preserva o progresso. Andar para o lado ou para cima tem a mesma velocidade na tela, e o assassino corre **25% mais rápido** que os sobreviventes.
 
 ## Projeto
 

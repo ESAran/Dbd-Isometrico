@@ -35,12 +35,20 @@ No Chrome, medi as velocidades, os tempos de reparo e a pausa. As partidas simul
 
 ### Reparo dobrado
 
-O reparo agora leva **24 segundos** com um sobrevivente, **19,2 segundos** com dois e **16 segundos** com três ou quatro. Os ganhos de trabalhar em equipe mantêm a mesma proporção.
+Na revisão anterior, o reparo chegou a **24 segundos** com um sobrevivente, **19,2 segundos** com dois e **16 segundos** com três ou quatro. Os ganhos de trabalhar em equipe mantiveram a mesma proporção.
 
-A vantagem de corrida do assassino passou a **15%**. O sobrevivente corre a **4,2 unidades por segundo** e o assassino a **4,83**, com jogador ou bot no controle.
+A vantagem de corrida do assassino havia passado a **15%**, com jogador ou bot no controle.
 
 ### Encerramento da partida
 
-A primeira fuga conta no placar e os demais sobreviventes continuam jogando. Se o personagem controlado escapar, o controle passa para outro sobrevivente livre. A rodada termina quando os quatro estiverem fora ou nos ganchos. O resultado preserva a vitória dos sobreviventes se houve ao menos uma fuga, com a quantidade de fugitivos no placar.
+A primeira fuga conta no placar e os demais sobreviventes continuam jogando. Se o personagem controlado escapar, o controle passa para outro sobrevivente livre. Quem está no gancho ainda pode ser resgatado. Quando já não houver sobreviventes livres ou sendo carregados, quem ficou nos ganchos é eliminado. A rodada fecha quando os quatro tiverem um destino final, e o placar mostra fugas e eliminações.
+
+### Ritmo atual
+
+O reparo foi dobrado para **48 segundos** solo, **38,4 segundos** com dois e **32 segundos** com três ou quatro. A abertura de cada portão leva **6 segundos** e mantém o progresso quando é pausada.
+
+As velocidades-base caíram **20%** e passaram a usar o deslocamento na tela. Andar na horizontal, na vertical ou na diagonal tem o mesmo ritmo projetado. O assassino corre **25% mais rápido** que os sobreviventes, com a mesma regra para jogadores e bots.
+
+Conferi os três tempos de reparo, a pausa do portão aos três segundos e a igualdade de velocidade na tela. Testei os finais de quatro fugas, quatro eliminações e resultado misto. Nas simulações sem intervenção humana, o assassino bot eliminou os quatro em 68 segundos e, com o assassino humano parado, os quatro bots escaparam em 119,7 segundos.
 
 No Chrome, verifiquei os três tempos de reparo e a vantagem de velocidade. As três primeiras fugas mantiveram a partida ativa e a resolução do quarto sobrevivente encerrou a rodada. Também testei a vitória do assassino com quatro sobreviventes nos ganchos e simulei partidas completas nas duas perspectivas.

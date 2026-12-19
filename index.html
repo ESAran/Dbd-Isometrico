@@ -165,11 +165,12 @@ const gates = [
 const hooks = [
   [10.65, 13.0], [32.4, 12.24], [20.8, 23.1], [14.95, 29.9], [41.65, 28.2], [28.5, 5.5],
 ].map(([x, y]) => ({ x, y, approach: { x: x - 0.47, y: y + 0.12 }, w: 0.24, d: 0.24, kind: 'hook', victim: null }));
-const repairSeconds = 24;
-const survivorWalkSpeed = 2.6;
-const survivorRunSpeed = 4.2;
-const killerSpeedMultiplier = 1.15;
-const gateSeconds = 3;
+const repairSeconds = 48;
+const movementScale = 0.8;
+const survivorWalkSpeed = 2.6 * movementScale;
+const survivorRunSpeed = 4.2 * movementScale;
+const killerSpeedMultiplier = 1.25;
+const gateSeconds = 6;
 const palletBreakSeconds = 1.15;
 
 const props = [
@@ -222,6 +223,12 @@ function unprojectVector(x, y) {
   const horizontal = x / scene.tileX;
   const vertical = y / scene.tileY;
   return { x: (vertical + horizontal) / 2, y: (vertical - horizontal) / 2 };
+}
+
+function movementDistance(dx, dy) {
+  const screenX = (dx - dy) * scene.tileX;
+  const screenY = (dx + dy) * scene.tileY;
+  return Math.hypot(screenX, screenY) / (Math.SQRT2 * scene.tileY);
 }
 
 function intersectWall(x, y, dx, dy, wall) {
@@ -813,7 +820,14 @@ function finishRound(winner) {
 
 function resolveRound() {
   if (survivors.some(survivor => survivor.state === 'free' || survivor.state === 'carried')) return;
-  finishRound(survivors.some(survivor => survivor.state === 'escaped') ? 'survivor' : 'killer');
+  for (const hook of hooks) {
+    if (!hook.victim) continue;
+    hook.victim.state = 'eliminated';
+    hook.victim.lift = 0;
+    hook.victim = null;
+  }
+  const escapes = survivors.filter(survivor => survivor.state === 'escaped').length;
+  finishRound(escapes === survivors.length ? 'survivor' : escapes === 0 ? 'killer' : 'mixed');
 }
 
 function putOnHook(hook) {
@@ -1042,8 +1056,8 @@ function navigate(character, target, speed, seconds) {
   const dy = character.waypoint.y - character.y;
   const distance = Math.hypot(dx, dy);
   if (distance <= 0.002) return;
-  const step = Math.min(distance, seconds * speed);
-  moveOnGround(character, character.x + dx * step / distance, character.y + dy * step / distance);
+  const step = Math.min(1, seconds * speed / movementDistance(dx, dy));
+  moveOnGround(character, character.x + dx * step, character.y + dy * step);
   if (character.moving) {
     character.look = { x: dx / distance, y: dy / distance };
     character.stride += seconds * 14;
@@ -1079,8 +1093,10 @@ function pursueThroughPallet(target, seconds) {
     if (remaining > 2.65 || !clearWalk(killer, approach)) continue;
     if (remaining <= 0.23) beginBreak(pallet);
     else {
-      const step = Math.min(remaining, huntSpeed * seconds) / remaining;
-      moveOnGround(killer, killer.x + (approach.x - killer.x) * step, killer.y + (approach.y - killer.y) * step);
+      const approachX = approach.x - killer.x;
+      const approachY = approach.y - killer.y;
+      const step = Math.min(1, huntSpeed * seconds / movementDistance(approachX, approachY));
+      moveOnGround(killer, killer.x + approachX * step, killer.y + approachY * step);
       killer.look = { x: dx / distance, y: dy / distance };
       killer.stride += seconds * 14;
     }
@@ -1219,7 +1235,8 @@ function advanceSurvivor(survivor, seconds, workedGates, repairers) {
   }
   const interaction = type === 'escape' ? target.control : target;
   if (!canReach(survivor, interaction, type === 'rescue' ? 0.95 : 1.08)) {
-    navigate(survivor, point, type === 'repair' ? 3.15 : 3.9, seconds);
+    const speed = (type === 'repair' ? 3.15 : 3.9) * movementScale;
+    navigate(survivor, point, speed, seconds);
   } else if (type === 'rescue') rescue(target, survivor);
   else if (type === 'repair') {
     survivor.repairing = target;
@@ -1240,7 +1257,7 @@ function advanceKiller(seconds) {
     const hook = lowestScore(available, candidate => separation(killer, candidate.approach));
     if (!hook) return;
     if (canReach(killer, hook, 0.72)) putOnHook(hook);
-    else navigate(killer, hook.approach, 2.48, seconds);
+    else navigate(killer, hook.approach, 2.48 * movementScale, seconds);
     return;
   }
   round.nextHunt -= seconds;
@@ -1307,7 +1324,7 @@ const generatorCount = document.querySelector('#generator-count');
 const gateStatus = document.querySelector('#gate-status');
 const survivorStatus = document.querySelector('#survivor-status');
 const repairProgress = document.querySelector('#repair-progress');
-const survivorLabels = { free: 'livre', carried: 'carregado', hooked: 'no gancho', escaped: 'escapou' };
+const survivorLabels = { free: 'livre', carried: 'carregado', hooked: 'no gancho', escaped: 'escapou', eliminated: 'eliminado' };
 const swapControl = document.querySelector('#swap-control');
 const sound = { enabled: true, context: null, master: null, engineGain: null, enginePan: null, nextBeat: 0, nextMix: 0, cue: null };
 const heartbeatRange = 6.5;
@@ -1408,14 +1425,16 @@ function drawSoundCue() {
 }
 
 function updateFeedback() {
-  const result = round.winner === 'killer' ? 'Assassino venceu' : round.winner === 'survivor' ? 'Sobreviventes venceram' : '';
+  const results = { killer: 'Assassino venceu', survivor: 'Sobreviventes venceram', mixed: 'Rodada encerrada' };
+  const result = results[round.winner];
   const count = repairedCount();
   const openGates = gates.filter(gate => gate.open).length;
   const players = survivors.map(survivor => survivor.name + ' ' + survivorLabels[survivor.state] + (survivor === player ? ' (você)' : '')).join(' · ');
   const time = Math.floor(round.time);
   const clock = Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0');
   const escapes = survivors.filter(survivor => survivor.state === 'escaped').length;
-  const resultDetails = result + ' · ' + clock + ' · Fugas ' + escapes + '/' + survivors.length + ' · Capturas ' + round.captures + ' · Resgates ' + round.rescues;
+  const eliminated = survivors.filter(survivor => survivor.state === 'eliminated').length;
+  const resultDetails = result + ' · ' + clock + ' · Fugas ' + escapes + '/' + survivors.length + ' · Eliminados ' + eliminated + ' · Capturas ' + round.captures + ' · Resgates ' + round.rescues;
   const labels = [
     [hint, actionAtPlayer().text], [status, result ? resultDetails : round.active ? 'Partida local · ' + clock : 'Treino livre'],
     [generatorCount, 'Geradores ' + count + ' / ' + generators.length], [survivorStatus, players],
@@ -1448,10 +1467,10 @@ function update(seconds) {
   if (player.vault) advanceVault(player, seconds);
   else if (!round.winner && player.state === 'free' && !player.breaking && (horizontal || vertical)) {
     const direction = unprojectVector(horizontal, vertical);
-    const distance = Math.hypot(direction.x, direction.y);
+    const distance = movementDistance(direction.x, direction.y);
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
     const baseSpeed = running ? survivorRunSpeed : survivorWalkSpeed;
-    const speed = player === killer ? (round.carrying ? 2.24 : baseSpeed * killerSpeedMultiplier) : baseSpeed;
+    const speed = player === killer ? (round.carrying ? 2.24 * movementScale : baseSpeed * killerSpeedMultiplier) : baseSpeed;
     const step = speed * seconds / distance;
     const nextX = player.x + direction.x * step;
     const nextY = player.y + direction.y * step;
@@ -1481,7 +1500,8 @@ function draw() {
   const bounds = viewportBounds();
   const sightBounds = { left: player.x - profile.range, right: player.x + profile.range, top: player.y - profile.range, bottom: player.y + profile.range };
   const occluders = visionWalls.filter(wall => !wall.open && onScreen(wall, sightBounds));
-  const visible = characters.filter(character => character.state !== 'escaped' && (character === player || canSee(character, facing, profile, occluders)));
+  const visible = characters.filter(character => character.state !== 'escaped' && character.state !== 'eliminated' &&
+    (character === player || canSee(character, facing, profile, occluders)));
   const ordered = [...objects.filter(object => onScreen(object, bounds)), ...visible];
   ordered.sort((a, b) => a.x + a.y - b.x - b.y);
   drawGround(bounds);
