@@ -165,10 +165,13 @@ const gates = [
 const hooks = [
   [10.65, 13.0], [32.4, 12.24], [20.8, 23.1], [14.95, 29.9], [41.65, 28.2], [28.5, 5.5],
 ].map(([x, y]) => ({ x, y, approach: { x: x - 0.47, y: y + 0.12 }, w: 0.24, d: 0.24, kind: 'hook', victim: null }));
-const repairSeconds = 48;
+const repairSeconds = 36;
 const movementScale = 0.8;
-const survivorWalkSpeed = 2.6 * movementScale;
-const survivorRunSpeed = 4.2 * movementScale;
+const walkSpeed = 2.6 * movementScale;
+const runSpeed = 4.2 * movementScale;
+const survivorSpeedMultiplier = 1.05;
+const survivorWalkSpeed = walkSpeed * survivorSpeedMultiplier;
+const survivorRunSpeed = runSpeed * survivorSpeedMultiplier;
 const killerSpeedMultiplier = 1.25;
 const gateSeconds = 6;
 const palletBreakSeconds = 1.15;
@@ -202,11 +205,12 @@ const obstacles = [...wallRuns, ...props];
 const objects = [...walls, ...props];
 const visionWalls = [...wallRuns.filter(wall => wall.kind !== 'window'), ...gates];
 
+const visionRangeMultiplier = 1.15;
 const visionProfiles = {
-  survivor: { halfAngle: 56 * Math.PI / 180, range: 5.25 },
-  killer: { halfAngle: 81 * Math.PI / 180, range: 6.85 },
+  survivor: { halfAngle: 56 * Math.PI / 180, range: 5.25 * visionRangeMultiplier },
+  killer: { halfAngle: 81 * Math.PI / 180, range: 6.85 * visionRangeMultiplier },
 };
-const nearbySightRange = 1.45;
+const nearbySightRange = 1.45 * visionRangeMultiplier;
 const sightSamples = Array.from({ length: 144 }, (_, index) => -Math.PI + 2 * Math.PI * index / 144);
 const characterColors = {
   survivor: { coat: '#376e65', shoulders: '#62a78f', head: '#3c4339', face: '#d0ae87' },
@@ -1064,7 +1068,7 @@ function navigate(character, target, speed, seconds) {
   }
 }
 
-const huntSpeed = survivorRunSpeed * killerSpeedMultiplier;
+const huntSpeed = runSpeed * killerSpeedMultiplier;
 
 function separation(first, second) {
   return Math.hypot(first.x - second.x, first.y - second.y);
@@ -1235,7 +1239,7 @@ function advanceSurvivor(survivor, seconds, workedGates, repairers) {
   }
   const interaction = type === 'escape' ? target.control : target;
   if (!canReach(survivor, interaction, type === 'rescue' ? 0.95 : 1.08)) {
-    const speed = (type === 'repair' ? 3.15 : 3.9) * movementScale;
+    const speed = (type === 'repair' ? 3.15 : 3.9) * movementScale * survivorSpeedMultiplier;
     navigate(survivor, point, speed, seconds);
   } else if (type === 'rescue') rescue(target, survivor);
   else if (type === 'repair') {
@@ -1469,8 +1473,9 @@ function update(seconds) {
     const direction = unprojectVector(horizontal, vertical);
     const distance = movementDistance(direction.x, direction.y);
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const baseSpeed = running ? survivorRunSpeed : survivorWalkSpeed;
-    const speed = player === killer ? (round.carrying ? 2.24 * movementScale : baseSpeed * killerSpeedMultiplier) : baseSpeed;
+    const survivorSpeed = running ? survivorRunSpeed : survivorWalkSpeed;
+    const killerSpeed = running ? huntSpeed : walkSpeed * killerSpeedMultiplier;
+    const speed = player === killer ? (round.carrying ? 2.24 * movementScale : killerSpeed) : survivorSpeed;
     const step = speed * seconds / distance;
     const nextX = player.x + direction.x * step;
     const nextY = player.y + direction.y * step;
