@@ -20,7 +20,7 @@ function menu(){
     <div class="choices"><button class="primary" id="lan">Multiplayer local</button>
     <button id="solo">Jogar sozinho</button><button id="practice">Treinamento</button></div>
     <details><summary>Como jogar</summary><p>Repare os geradores e escape por um dos portões. Como assassino, capture os sobreviventes e leve-os aos ganchos.</p>
-    <p>WASD ou setas para andar, Shift para correr, mouse para olhar, E para agir. No celular, leve o joystick esquerdo à borda para correr e use o direito para olhar.</p></details>
+    <p>WASD ou setas para andar, Shift para correr, mouse para olhar, Espaço para agir. No celular, leve o joystick esquerdo à borda para correr e use o direito para olhar.</p></details>
     <button id="preferences">Configurações</button>`);
   el('nick').value=nickname;
   el('nick').onchange=saveNick;
@@ -39,7 +39,7 @@ function menu(){
   el('practice').onclick=()=>{overlay.hidden=true;resetRound();prepareCanvas()};
   if(location.pathname==='/sala')el('lan').textContent='Entrar na sala';
   el('lan').onclick=()=>{
-    if(!localServer){el('notice').textContent='Execute npm run dev na pasta do jogo no computador e abra o endereço exibido no terminal.';return}
+    if(!localServer){el('notice').textContent='Execute python servidor.py na pasta do jogo e abra o endereço mostrado no terminal.';return}
     saveNick();
     startAudio();
     network=true;
@@ -51,6 +51,7 @@ function saveNick(){
   sessionStorage.setItem('apelido',nickname);
 }
 function exitRoom(){
+  if(window.PythonRoom && ownerKey && !confirm('Sair desta aba encerra a sala Python para todos. Continuar?'))return;
   network=false;
   sendRoom('leave');
   socket?.close();
@@ -60,7 +61,7 @@ function exitRoom(){
 function connectRoom(){
   show('<h2>Conectando…</h2><button id="exit">Voltar ao menu</button>');
   el('exit').onclick=exitRoom;
-  const s=socket=new WebSocket('ws://'+location.host+'/play');
+  const s=socket=window.PythonRoom ? new PythonRoom() : new WebSocket('ws://'+location.host+'/play');
   s.onopen=()=>sendRoom('join',{key:sessionStorage.getItem('vaga'),name:nickname,mobile:navigator.maxTouchPoints>0});
   s.onclose=e=>{
     if(!network||s!==socket)return;
@@ -113,7 +114,8 @@ function buildLobby(){
     <details><summary>Configurações da partida</summary><div id="settings"></div>
     <button id="restore">Restaurar padrões</button></details>
     </div><aside><strong>Convide pelo Wi-Fi</strong><p>Escaneie na mesma rede</p>
-    <img id="qr" alt="QR Code da sala"><select id="addresses" aria-label="Endereço da sala"></select>
+    ${window.PythonRoom && ownerKey?'<p>Esta aba mantém a sala ativa. Deixe-a aberta durante a partida.</p>':''}
+    <img id="qr"  alt="QR Code da sala"><select id="addresses" aria-label="Endereço da sala"></select>
     <button id="copy">Copiar endereço</button></aside></div><button id="exit">Sair da sala</button>`);
   el('nick').value=nickname;
   el('rename').onclick=()=>{saveNick();sendRoom('name',{name:nickname})};
@@ -122,7 +124,12 @@ function buildLobby(){
   el('addresses').selectedIndex=selectedLink;
   el('addresses').onchange=()=>{
     selectedLink=el('addresses').selectedIndex;
-    el('qr').src='/qr/'+selectedLink;
+    if(window.PythonRoom){
+      const code=qrcode(0,'M');
+      code.addData(links[selectedLink]);
+      code.make();
+      el('qr').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(code.createSvgTag(5,20));
+    }else el('qr').src='/qr/'+selectedLink;
   };
   el('addresses').onchange();
   el('copy').onclick=async()=>{

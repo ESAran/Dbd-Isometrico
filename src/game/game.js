@@ -650,23 +650,23 @@ function roundAction() {
   if (player.role === 'killer') {
     if (round.carrying) {
       const hook = hooks.find(station => !station.victim && canReach(player, station, 0.95));
-      return hook ? { type: 'hook', target: hook, text: 'E · Colocar no gancho' } : { text: 'Leve o sobrevivente a um gancho livre' };
+      return hook ? { type: 'hook', target: hook, text: 'Espaço · Colocar no gancho' } : { text: 'Leve o sobrevivente a um gancho livre' };
     }
     const survivor = survivors.find(candidate => candidate.state === 'free' && candidate.safeFor === 0 && canReach(player, candidate, 0.73));
-    return survivor ? { type: 'capture', target: survivor, text: 'E · Capturar sobrevivente' } : null;
+    return survivor ? { type: 'capture', target: survivor, text: 'Espaço · Capturar sobrevivente' } : null;
   }
 
-  if (player.repair) return { type: 'pauseRepair', text: 'Reparando gerador ' + player.repair.number + ' · E pausa' };
-  if (player.opening) return { type: 'pauseGate', text: 'Abrindo portão ' + player.opening.number + ' · E pausa' };
+  if (player.repair) return { type: 'pauseRepair', text: 'Reparando gerador ' + player.repair.number + ' · Espaço para pausar' };
+  if (player.opening) return { type: 'pauseGate', text: 'Abrindo portão ' + player.opening.number + ' · Espaço para pausar' };
   const hook = hooks.find(station => station.victim && canReach(player, station, 0.95));
-  if (hook) return { type: 'rescue', target: hook, text: 'E · Resgatar ' + hook.victim.name };
+  if (hook) return { type: 'rescue', target: hook, text: 'Espaço · Resgatar ' + hook.victim.name };
   const gate = gates.find(portal => canReach(player, portal.control, 1.10));
   if (gate) {
-    if (gate.open) return { type: 'escape', target: gate, text: 'E · Fugir pelo portão ' + gate.number };
-    return portalsReady() ? { type: 'open', target: gate, text: 'E · Abrir portão ' + gate.number } : { text: 'Portão trancado · Complete a meta de reparos' };
+    if (gate.open) return { type: 'escape', target: gate, text: 'Espaço · Fugir pelo portão ' + gate.number };
+    return portalsReady() ? { type: 'open', target: gate, text: 'Espaço · Abrir portão ' + gate.number } : { text: 'Portão trancado · Complete a meta de reparos' };
   }
   const generator = generators.find(asset => asset.progress < 1 && canReach(player, asset, 1.08));
-  return generator ? { type: 'repair', target: generator, text: 'E · Reparar gerador ' + generator.number } : null;
+  return generator ? { type: 'repair', target: generator, text: 'Espaço · Reparar gerador ' + generator.number } : null;
 }
 
 function actionAtPlayer() {
@@ -679,17 +679,17 @@ function actionAtPlayer() {
   const objective = roundAction();
   if (objective?.type || (round.carrying && player.role === 'killer')) return objective;
   const destination = usableWindow();
-  if (destination) return { type: 'vault', target: destination, text: 'E · Pular janela' };
+  if (destination) return { type: 'vault', target: destination, text: 'Espaço · Pular janela' };
   for (const pallet of pallets) {
     if (pallet.state === 'broken') continue;
     const crossing = crossingFrom(player, pallet.fallen);
     if (!crossing) continue;
     if (pallet.state === 'down') {
-      return player.role === 'killer' ? { type: 'breakPallet', target: pallet, text: 'E · Quebrar pallet' }
-        : { type: 'vaultPallet', target: crossing, text: 'E · Pular pallet' };
+      return player.role === 'killer' ? { type: 'breakPallet', target: pallet, text: 'Espaço · Quebrar pallet' }
+        : { type: 'vaultPallet', target: crossing, text: 'Espaço · Pular pallet' };
     }
     if (player.role === 'killer') return { text: 'Pallet · O sobrevivente pode derrubá-lo' };
-    if (clearanceForPallet(pallet)) return { type: 'pallet', target: pallet, text: 'E · Derrubar pallet' };
+    if (clearanceForPallet(pallet)) return { type: 'pallet', target: pallet, text: 'Espaço · Derrubar pallet' };
     return { text: 'Pallet · Aguarde a passagem ficar livre' };
   }
   return objective || { text: round.active ? 'Aproxime-se de um objetivo' : 'Inicie a partida para ativar os objetivos' };
@@ -1387,7 +1387,7 @@ function updateFeedback() {
   use.classList.toggle('ready', Boolean(label));
   document.querySelector('#swap').hidden = network || player === killer;
   const labels = [
-    [hint, touch ? action.text.replace(/^E · /,'').replace('E pausa','Toque para pausar') : action.text], [status, result ? resultDetails : round.active ? (network ? 'Rede · ' : 'Partida local · ') + clock : 'Treino livre'],
+    [hint, touch ? action.text.replace(/^Espaço · /,'').replace('Espaço para pausar','Toque para pausar') : action.text], [status, result ? resultDetails : round.active ? (network ? 'Rede · ' : 'Partida local · ') + clock : 'Treino livre'],
     [generatorCount, 'Geradores ' + count + ' / ' + generatorGoal], [survivorStatus, players],
     [gateStatus, count < generatorGoal ? 'Portões trancados' : openGates ? openGates + ' / ' + gates.length + ' portões abertos' : 'Portões liberados'],
   ];
@@ -1514,7 +1514,7 @@ canvas.addEventListener('pointerleave', () => { pointer.active = false; });
 window.addEventListener('keydown', event => {
   if (event.target.matches('input,select') || !document.querySelector('#overlay').hidden) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.code === 'KeyE') {
+  if (event.code === 'Space') {
     if (!event.repeat) useAction();
     event.preventDefault();
     return;
@@ -1737,7 +1737,9 @@ if (server) {
     }
     advanceRound(dt);
   }
-  module.exports={start,control,step,snapshot,rules,defaults};
+  const engine={start,control,step,snapshot,rules,defaults};
+  if (typeof module!=='undefined') module.exports=engine;
+  else self.gameEngine=engine;
 }
 
 if (!server) {
