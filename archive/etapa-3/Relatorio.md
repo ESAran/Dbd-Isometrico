@@ -29,7 +29,7 @@ Os dois papéis enxergam em **360° até 1,45 unidade do piso**. Isso revela per
 | Aproximar um personagem pelo lado ou por trás e afastá-lo | O personagem apareceu dentro do alcance curto e sumiu ao sair dele. Uma parede entre os dois impediu a visão mesmo a curta distância. |
 | Reiniciar, alternar papéis e abrir o HTML local | A posição e o pallet foram restaurados. O jogo abriu sem erros de JavaScript ou requisições externas. |
 
-O critério da [etapa 3 do roadmap](../Roadmap.md) foi atendido. A etapa seguinte é fechar o ciclo de geradores, fuga e resgate.
+O critério da [etapa 3 do roadmap](../../docs/Roadmap.md) foi atendido. A etapa seguinte é fechar o ciclo de geradores, fuga e resgate.
 
 ## Capturas
 

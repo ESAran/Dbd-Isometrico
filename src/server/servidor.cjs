@@ -1,16 +1,20 @@
 'use strict';
 const http=require('node:http'), os=require('node:os'), fs=require('node:fs');
 const {randomUUID,randomInt}=require('node:crypto');
-const {WebSocketServer}=require('./vendor/ws');
-const qr=require('./vendor/qr/qrcode');
-const engine=require('./game');
+const {WebSocketServer}=require('../../vendor/ws');
+const qr=require('../../vendor/qr/qrcode');
+const engine=require('../game/game');
 const port=Number(process.env.PORT||8080);
 const addresses=Object.values(os.networkInterfaces()).flat().filter(n=>n.family==='IPv4'&&!n.internal).map(n=>n.address);
 const hosts=new Set(['127.0.0.1','localhost',...addresses].map(ip=>ip+':'+port));
 const links=(addresses.length?addresses:['127.0.0.1']).map(ip=>'http://'+ip+':'+port+'/sala');
+const root = require('node:path').resolve(__dirname, '../..');
 const assets=new Map();
-for(const file of ['index.html','game.js','lobby.js','mobile.css','lobby.css']){
-  assets.set('/'+file,[file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html',fs.readFileSync(__dirname+'/'+file)]);
+for(const file of [
+  'index.html', 'src/game/game.js', 'src/client/lobby.js',
+  'src/client/styles/base.css', 'src/client/styles/mobile.css', 'src/client/styles/lobby.css'
+]){
+  assets.set('/'+file,[file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html',fs.readFileSync(root+'/'+file)]);
 }
 links.forEach((link,i)=>{
   const code=qr(0,'M');

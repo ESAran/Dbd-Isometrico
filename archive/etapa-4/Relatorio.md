@@ -24,7 +24,7 @@ O [protótipo web](index.html) fecha o ciclo local de partida. Cinco geradores l
 | Controlar o assassino e concluir duas capturas | Os sobreviventes foram levados a ganchos separados e a partida terminou com vitória do assassino. |
 | Verificar colisão, reinício e abertura local | O pallet derrubado bloqueou a captura através da passagem. Reiniciar restaurou os estados. O HTML abriu sem requisições externas nem erros de JavaScript. |
 
-O teste de fuga isolou os objetivos com o perseguidor pausado e posições controladas. O teste de captura e resgate rodou com a perseguição ativa. A próxima etapa do [roadmap](../Roadmap.md) é a partida local com bots simples, com a formação inicial de quatro sobreviventes.
+O teste de fuga isolou os objetivos com o perseguidor pausado e posições controladas. O teste de captura e resgate rodou com a perseguição ativa. A próxima etapa do [roadmap](../../docs/Roadmap.md) é a partida local com bots simples, com a formação inicial de quatro sobreviventes.
 
 ## Captura do protótipo em execução
 

@@ -32,7 +32,7 @@ O primeiro objetivo é jogar uma partida completa no navegador, localmente e com
 
 ## 4.1. Validar o mapa ampliado antes dos bots
 
-- Testar o [Pátio da Fundição](mapa-4x4/Mapa.md) em uma grade provisória de 4 × 4 setores do tamanho do pátio anterior, com um único piso.
+- Testar o [Pátio da Fundição](../archive/mapa-4x4/Mapa.md) em uma grade provisória de 4 × 4 setores do tamanho do pátio anterior, com um único piso.
 - Comparar trajetos pelo galpão e pela cabana, incluindo janelas, pallets e o acesso aos dois portões do perímetro.
 - Medir o tempo de travessia e rever o tamanho se o deslocamento atrapalhar as perseguições. Experimentar posições aleatórias em uma rodada futura, depois de validar as rotas fixas.
 
@@ -52,7 +52,7 @@ O primeiro objetivo é jogar uma partida completa no navegador, localmente e com
 
 **Pronto quando** a partida completa funciona no navegador e o jogador consegue reconhecer as rotas, os objetos interativos e as pistas de visão e som durante a perseguição.
 
-O [relatório da etapa 6](etapa-6/Relatorio.md) registra os tempos escolhidos e a verificação da versão final do MVP.
+O [relatório da etapa 6](../archive/etapa-6/Relatorio.md) registra os tempos escolhidos e a verificação da versão final do MVP.
 
 ## Depois do MVP
 
@@ -60,8 +60,8 @@ Avaliar partidas online, mapas com mais de um piso e maior variedade de personag
 
 ## 7. Controles por toque e rede local
 
-A [etapa 7](etapa-7/Relatorio.md) adicionou controles multitoque e uma sala experimental para computador e celular na mesma rede. Ainda falta avaliar o conforto em aparelhos físicos, a latência com vários dispositivos e o balanceamento entre tipos de controle. Partidas públicas pela internet continuam fora desta versão.
+A [etapa 7](../archive/etapa-7/Relatorio.md) adicionou controles multitoque e uma sala experimental para computador e celular na mesma rede. Ainda falta avaliar o conforto em aparelhos físicos, a latência com vários dispositivos e o balanceamento entre tipos de controle. Partidas públicas pela internet continuam fora desta versão.
 
 ## 8. Multiplayer local
 
-A [etapa 8](etapa-8/Relatorio.md) implementa servidor WebSocket local, QR Code, lobby com apelidos e prontidão, regras ajustáveis, bots, reconexão, espectador, placar e revanche. Próxima validação em aparelhos físicos com cinco pessoas na mesma rede.
+A [etapa 8](reports/etapa-8.md) implementa servidor WebSocket local, QR Code, lobby com apelidos e prontidão, regras ajustáveis, bots, reconexão, espectador, placar e revanche. Próxima validação em aparelhos físicos com cinco pessoas na mesma rede.

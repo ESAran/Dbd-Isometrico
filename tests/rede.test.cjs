@@ -1,15 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
-const WebSocket=require('./vendor/ws');
-const engine=require('./game');
+const WebSocket=require('../vendor/ws');
+const engine=require('../src/game/game');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn, attempts=150){
   for(let i=0;i<attempts;i++){if(fn())return;await wait(25)}
   throw Error('Tempo esgotado em '+fn);
 }
 const port=18081,origin='http://localhost:'+port;
-const server=spawn(process.execPath,['servidor.cjs'],{cwd:__dirname,env:{...process.env,PORT:port}});
+const server=spawn(process.execPath,[require.resolve('../src/server/servidor.cjs')],{cwd:__dirname,env:{...process.env,PORT:port}});
 server.stderr.pipe(process.stderr);
 function join(key){
   const s=new WebSocket('ws://localhost:'+port+'/play',{origin});
@@ -25,6 +25,18 @@ function join(key){
 (async()=>{
   await new Promise(resolve=>server.stdout.once('data',resolve));
   assert.match(await (await fetch(origin+'/qr/0')).text(),/<svg/);
+  for(const route of ['/', '/sala']){
+    const page=await fetch(origin+route);
+    assert.equal(page.status,200);
+    const assets=[...(await page.text()).matchAll(/(?:src|href)="([^"]+)"/g)];
+    assert.equal(assets.length,5);
+    for(const [,file] of assets){
+      const response=await fetch(new URL(file,page.url));
+      assert.equal(response.status,200,file);
+      assert.match(response.headers.get('content-type'),file.endsWith('.js')?/javascript/:/css/);
+    }
+  }
+  assert.equal((await fetch(origin+'/src/server/servidor.cjs')).status,404);
   const group=[];
   for(let i=0;i<5;i++){
     const s=join();group.push(s);await until(()=>s.welcome);

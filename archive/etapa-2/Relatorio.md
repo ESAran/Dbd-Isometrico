@@ -30,7 +30,7 @@ Esses valores são provisórios para o protótipo e podem ser ajustados nos test
 | Mover o cursor para fora, correr e voltar | O olhar manteve a direção anterior fora da área e voltou a seguir o mouse ao entrar. |
 | Abrir o arquivo local e reduzir a largura para 540 px | O protótipo carregou sem erros de JavaScript, requisições externas ou rolagem horizontal. |
 
-O critério da [etapa 2 do roadmap](../Roadmap.md) foi atendido. O próximo marco é testar uma rota de perseguição com a janela e o pallet utilizáveis.
+O critério da [etapa 2 do roadmap](../../docs/Roadmap.md) foi atendido. O próximo marco é testar uma rota de perseguição com a janela e o pallet utilizáveis.
 
 ## Captura do protótipo em execução
 

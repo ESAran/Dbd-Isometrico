@@ -20,7 +20,7 @@ Jogo web de perseguição assimétrica inspirado em Dead by Daylight. A câmera 
 
 ## Mapa de teste
 
-O [Pátio da Fundição](mapa-4x4/Mapa.md) começa como uma grade de **4 × 4 setores**. Cada setor mede 12 × 9 unidades, o tamanho do pátio anterior. A área jogável tem 48 × 36 unidades em um único piso. O layout tem um galpão central, uma cabana com janela e pallet, coberturas espalhadas e dois portões em lados opostos do perímetro.
+O [Pátio da Fundição](../../archive/mapa-4x4/Mapa.md) começa como uma grade de **4 × 4 setores**. Cada setor mede 12 × 9 unidades, o tamanho do pátio anterior. A área jogável tem 48 × 36 unidades em um único piso. O layout tem um galpão central, uma cabana com janela e pallet, coberturas espalhadas e dois portões em lados opostos do perímetro.
 
 O tamanho é provisório e pode mudar depois de medir travessias e perseguições. Os objetivos e obstáculos têm posições fixas nesta rodada. Mais adiante podemos experimentar distribuição aleatória de geradores, ganchos, pallets e portões, preservando conexões e alternativas de percurso.
 

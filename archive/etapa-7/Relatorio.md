@@ -1,6 +1,6 @@
 # Etapa 7 — Controles por toque e partida em rede local
 
-[Como jogar](../README.md) · [Abrir em modo solo](index.html)
+[Como jogar](../../README.md) · [Abrir em modo solo](index.html)
 
 ![Partida em tela horizontal com os dois joysticks e o botão Reparar](preview.png)
 
@@ -18,6 +18,6 @@ A sala é experimental e destinada a uma rede doméstica confiável. Não há au
 
 No Chrome, duas páginas conectadas à mesma sala controlaram S1 por teclado e S2 por toque emulado. Foram conferidos movimento simultâneo, corrida olhando para trás, liberação dos controles, telas 390 × 844 e 844 × 390, reparo e pausa com progresso compartilhado. O modo solo abriu pelo arquivo local e a troca por toque selecionou S2.
 
-Execute `node etapa-7/rede.test.cjs` na raiz para testar a simulação com cinco vagas, bloqueio da sexta, controle do líder, reparos independentes, pausa, movimento do assassino e reinício.
+Execute `node archive/etapa-7/rede.test.cjs` na raiz para testar a simulação com cinco vagas, bloqueio da sexta, controle do líder, reparos independentes, pausa, movimento do assassino e reinício.
 
 Falta validar em aparelhos físicos, com latência real de Wi-Fi e em uma partida completa com cinco pessoas.

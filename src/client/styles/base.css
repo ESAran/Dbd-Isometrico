@@ -1,0 +1,33 @@
+:root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; color: #e9efed; background: #121718; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0, #213034, transparent 68%), #121718; }
+  main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0; }
+  header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
+  .project { margin: 0 0 5px; font-size: .78rem; font-weight: 650; letter-spacing: .09em; color: #9ab1aa; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 3.5vw, 2.3rem); line-height: 1.08; font-weight: 650; }
+  button { border: 1px solid #435450; border-radius: 7px; background: #253030; color: inherit; padding: 9px 14px; font: inherit; font-size: .875rem; cursor: pointer; }
+  button:hover { background: #334340; }
+  button:focus-visible { outline: 2px solid #a4dfc1; outline-offset: 3px; }
+  .actions, .perspectives { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .perspectives { gap: 3px; padding: 3px; border: 1px solid #435450; border-radius: 9px; background: #1c2525; }
+  .perspectives button { border-color: transparent; background: transparent; }
+  .perspectives button:hover { background: #334340; }
+  .perspectives button[aria-pressed='true'] { background: #354b44; color: #ddf5e7; }
+  button.primary { background: #a6d5b9; color: #172921; border-color: #a6d5b9; font-weight: 650; }
+  button.primary:hover { background: #c1e6cf; }
+  button.primary:disabled { background: #354b44; color: #c6d9cf; border-color: #435450; cursor: default; }
+  .game { overflow: hidden; border: 1px solid #465653; border-radius: 11px; background: #182023; box-shadow: 0 18px 55px #080d0f8a; }
+  canvas { width: 100%; height: auto; display: block; aspect-ratio: 1120 / 560; cursor: crosshair; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border-top: 1px solid #364541; padding: 13px 16px; font-size: .77rem; background: #1d2627; color: #c2cfca; }
+  .controls, .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 17px; margin: 0; padding: 0; list-style: none; }
+  kbd { display: inline-block; border: 1px solid #4b5b57; border-radius: 4px; background: #293635; color: #e7f2ed; font: inherit; font-size: .72rem; padding: 2px 5px; margin-right: 5px; }
+  .swatch { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--swatch); }
+  .feedback { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #364541; background: #223030; font-size: .85rem; }
+  .feedback p { margin: 0; }
+  #hint { color: #e7ddbe; }
+  #status { color: #b5cfc4; }
+  .objectives { display: flex; gap: 10px 18px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #40514a; background: #25332f; font-size: .81rem; color: #c5d7ce; }
+  .objectives strong { color: #ecf4eb; }
+  #repair-progress { width: 90px; height: 9px; accent-color: #b6e0b6; vertical-align: middle; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { main { width: calc(100% - 24px); padding: 20px 0; } footer { padding: 10px; } }
