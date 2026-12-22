@@ -1,6 +1,6 @@
 # Etapa 8 — Multiplayer local
 
-Abra [Jogar em rede.cmd](../../Jogar%20em%20rede.cmd) na raiz do projeto no Windows com Node.js 20 ou superior. O computador executa o servidor e abre o navegador. Em outros sistemas, execute `node src/server/servidor.cjs` na raiz do projeto e abra http://localhost:8080. Não é preciso executar npm ou instalar programas nos celulares.
+No computador anfitrião, com Node.js 20 ou superior e npm, execute `npm run dev` na raiz do projeto. Abra http://localhost:8080 e siga o [guia de multiplayer local](../../README.md#multiplayer-local). Os celulares só precisam do navegador.
 
 ## Entrar na sala
 
@@ -21,7 +21,7 @@ Use somente em rede privada de confiança. O QR Code contém um endereço local.
 
 ## Verificação
 
-Rode `node tests/rede.test.cjs` na raiz. Os testes usam uma sala temporária na porta 18081, cinco clientes WebSocket e simulações de partida. Cobrem a resposta SVG do QR, limite de vagas, permissões, prontidão, reparos simultâneos, pausa, reconexão, sucessão de liderança, resultados, revanche e retorno ao lobby. No Chrome, duas abas testaram a entrada, um reparo pelo cliente com toque emulado e o retorno ao lobby. O modo solo também abriu pelo arquivo local.
+Rode `npm test` na raiz. Os testes usam uma sala temporária na porta 18081, cinco clientes WebSocket e simulações de partida. Cobrem a resposta SVG do QR, limite de vagas, permissões, prontidão, reparos simultâneos, pausa, reconexão, sucessão de liderança, resultados, revanche e retorno ao lobby. No Chrome, duas abas testaram a entrada, um reparo pelo cliente com toque emulado e o retorno ao lobby. O modo solo também abriu pelo arquivo local.
 
 Pendente de teste presencial com celulares físicos, leitura pela câmera, Wi-Fi real e cinco pessoas. A publicação no site permanece independente desta versão.
 

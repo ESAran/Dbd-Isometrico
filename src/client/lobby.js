@@ -39,7 +39,7 @@ function menu(){
   el('practice').onclick=()=>{overlay.hidden=true;resetRound();prepareCanvas()};
   if(location.pathname==='/sala')el('lan').textContent='Entrar na sala';
   el('lan').onclick=()=>{
-    if(!localServer){el('notice').textContent='Abra Jogar em rede.cmd no computador e use o endereço exibido pelo servidor.';return}
+    if(!localServer){el('notice').textContent='Execute npm run dev na pasta do jogo no computador e abra o endereço exibido no terminal.';return}
     saveNick();
     startAudio();
     network=true;

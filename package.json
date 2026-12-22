@@ -1,0 +1,12 @@
+{
+  "name": "dbd-isometrico",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node src/server/servidor.cjs",
+    "start": "node src/server/servidor.cjs",
+    "test": "node tests/rede.test.cjs"
+  }
+}

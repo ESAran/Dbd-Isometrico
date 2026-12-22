@@ -5,10 +5,10 @@ Um assassino persegue até quatro sobreviventes no Pátio da Fundição. Jogue s
 | Quero jogar… | Por onde começo |
 | --- | --- |
 | Sozinho ou em treinamento | Abra [index.html](index.html) no navegador do computador. |
-| Com amigos, como anfitrião | Execute [Jogar em rede.cmd](Jogar%20em%20rede.cmd) no Windows ou use o [comando do servidor](#criar-a-sala-no-computador). |
+| Com amigos, como anfitrião | Execute `npm run dev` na raiz do projeto. [Ver passo a passo](#criar-a-sala-no-computador). |
 | Como convidado | Conecte-se à rede do anfitrião e escaneie o QR Code do lobby. |
 
-Se você baixou um ZIP, **extraia a pasta inteira** antes de abrir o jogo. Os arquivos de inicialização ficam ao lado deste README. Mantenha as subpastas no lugar.
+Se você baixou um ZIP, **extraia a pasta inteira** antes de abrir o jogo. A raiz do projeto é a pasta que contém `package.json`, `index.html` e este README. Mantenha as subpastas no lugar.
 
 ## Como jogar
 
@@ -22,18 +22,33 @@ Se você baixou um ZIP, **extraia a pasta inteira** antes de abrir o jogo. Os ar
 
 #### Criar a sala no computador
 
-O anfitrião precisa de [Node.js 20 ou superior](https://nodejs.org/). As bibliotecas do jogo já estão incluídas. Depois de preparar o computador, a partida funciona sem acesso à internet.
+**Preparação no computador do anfitrião**
 
-1. Conecte o computador e os convidados à mesma rede privada. O computador pode usar cabo e os celulares podem usar o Wi-Fi do mesmo roteador.
-2. No Windows, dê dois cliques em **Jogar em rede.cmd**. O navegador deve abrir automaticamente. Como alternativa, em qualquer sistema com Node.js, abra o terminal na pasta deste README e execute o comando abaixo.
+1. Instale o [Node.js](https://nodejs.org/) com o npm. Use uma versão LTS do Node.js a partir da 20. Quem entra como convidado precisa apenas do navegador.
+2. Abra um terminal na pasta que contém `package.json`. No Windows, abra essa pasta no Explorador de Arquivos, digite `cmd` na barra de endereço e pressione Enter.
+3. Confira se os dois comandos abaixo mostram as versões instaladas.
 
    ```sh
-   node src/server/servidor.cjs
+   node --version
+   npm --version
    ```
 
-3. Se necessário, abra [http://localhost:8080](http://localhost:8080) no computador anfitrião. Digite seu apelido e escolha **Multiplayer local**. O primeiro a entrar recebe a estrela de líder.
-4. Mostre o QR Code do lobby aos convidados ou use **Copiar endereço**. Se aparecerem vários endereços, selecione o IP da conexão com o roteador. O QR Code será atualizado.
-5. Mantenha a janela do servidor aberta durante as partidas. Para encerrar a sala, pressione **Ctrl+C** nessa janela.
+   Se algum comando não for reconhecido, confira a instalação e abra um novo terminal. As bibliotecas do jogo já estão em `vendor/`. Você pode pular `npm install` e jogar sem internet.
+
+**A cada sessão**
+
+1. Conecte o computador e os convidados à mesma rede privada. O computador pode usar cabo e os celulares podem usar o Wi-Fi do mesmo roteador.
+2. Na raiz do projeto, inicie o servidor.
+
+   ```sh
+   npm run dev
+   ```
+
+3. Quando o terminal mostrar **Computador** e **Convites**, abra [http://localhost:8080](http://localhost:8080) no navegador do anfitrião. Digite seu apelido e clique em **Multiplayer local**. A primeira pessoa a entrar recebe a estrela de líder.
+4. Mostre o QR Code do lobby ou use **Copiar endereço**. O endereço de **Convites** no terminal também funciona. Se aparecerem vários endereços, selecione no lobby o IP da conexão com o roteador.
+5. Mantenha o terminal aberto durante as partidas. Para encerrar a sala, pressione **Ctrl+C** nele.
+
+`npm start` também inicia o servidor. Use apenas um dos dois comandos por vez.
 
 #### Entrar pelo celular ou por outro computador
 
@@ -87,7 +102,7 @@ A sala local usa uma rede de confiança, sem senha ou criptografia. Evite redes 
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `index.html` e `Jogar em rede.cmd` | Entradas do modo solo e do servidor no Windows |
+| `index.html` e `package.json` | Entrada do jogo e comandos npm |
 | `src/game/` | Simulação, regras, bots, renderização e controles |
 | `src/client/` | Menu, lobby, comunicação do navegador e estilos |
 | `src/server/` | Servidor HTTP e WebSocket, convites e gerenciamento da sala |
@@ -101,7 +116,7 @@ A sala local usa uma rede de confiança, sem senha ou criptografia. Evite redes 
 Na raiz, execute o teste de integração com Node.js. Ele inicia uma sala temporária na porta 18081 e a encerra ao terminar.
 
 ```sh
-node tests/rede.test.cjs
+npm test
 ```
 
 O teste verifica os arquivos entregues pelo servidor, o QR Code, o limite de jogadores, as permissões do líder, os reparos, a reconexão, a revanche e o fim da partida. O teste com celulares físicos continua necessário para avaliar a câmera e a latência do Wi-Fi.

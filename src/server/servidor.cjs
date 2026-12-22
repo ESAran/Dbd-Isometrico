@@ -170,7 +170,4 @@ setInterval(()=>{
 server.listen(port,'0.0.0.0',()=>{
   const url='http://localhost:'+port;
   console.log('Computador',url,'\nConvites',links.join(' ou '),'\nCtrl+C encerra a sala.');
-  if(process.argv.includes('--abrir')&&process.platform==='win32'){
-    require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler',url],{windowsHide:true});
-  }
 });
