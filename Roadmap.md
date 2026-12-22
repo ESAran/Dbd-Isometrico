@@ -57,3 +57,7 @@ O [relatório da etapa 6](etapa-6/Relatorio.md) registra os tempos escolhidos e 
 ## Depois do MVP
 
 Avaliar partidas online, mapas com mais de um piso e maior variedade de personagens e habilidades a partir dos testes da versão local.
+
+## 7. Controles por toque e rede local
+
+A [etapa 7](etapa-7/Relatorio.md) adicionou controles multitoque e uma sala experimental para computador e celular na mesma rede. Ainda falta avaliar o conforto em aparelhos físicos, a latência com vários dispositivos e o balanceamento entre tipos de controle. Partidas públicas pela internet continuam fora desta versão.

@@ -1,0 +1,40 @@
+.stage {position:relative}
+#touch[aria-pressed=true], #room {color:#b7ebcf;background:#263f36}
+#room {font-size:12px;padding:5px;border-radius:6px}
+#pads,#guide,.touch footer {display:none}
+.touch #guide {display:block;font-size:12px;text-align:center;background:#172623;color:#bee0cd;padding:6px}
+.touch main {width:100%;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);height:100vh;height:100dvh;display:flex;flex-direction:column}
+.touch header {align-items:center;gap:4px;margin:0;padding:5px}
+.touch header>div:first-child {display:none}
+.touch .actions {display:contents}
+.touch .perspectives {padding:1px}
+.touch header button {font-size:12px;padding:8px 6px;min-height:34px}
+.touch .game {display:flex;flex-direction:column;border-radius:0;flex:1;min-height:0;padding-bottom:env(safe-area-inset-bottom)}
+.touch .stage {flex:1;min-height:180px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.touch canvas {width:100%;height:100%;aspect-ratio:auto}
+.touch .objectives,.touch .feedback {font-size:12px;padding:5px 10px;gap:3px 10px}
+.touch #pads {display:block;position:absolute;inset:0;pointer-events:none;--size:clamp(86px,min(28vw,31dvh),142px);--edge:clamp(12px,3vw,34px)}
+#pads>* {pointer-events:auto;position:absolute;touch-action:none;bottom:18px;box-shadow:0 2px 12px #0006}
+.stick {width:var(--size);height:var(--size);border:2px solid #cef7e696;border-radius:50%;background:radial-gradient(#13272366 47%,#9bdcba42 49%,#17282099 51%);display:grid;place-items:center}
+#move {left:var(--edge)}
+#aim {right:var(--edge)}
+.stick i {width:40%;height:40%;background:#b3e0cadb;border:2px solid #ddf9eb;border-radius:100%;box-shadow:0 2px 8px #0007}
+.stick span {position:absolute;bottom:3%;font-weight:600;font-size:11px;text-shadow:0 1px 4px black}
+.stick.sprint {border-color:#ffd596;color:#ffdfad}
+#pads button {min-height:46px;border-radius:28px;background:#112420cd;border-color:#9cb9ac;font-weight:650;font-size:13px;padding:8px 11px}
+#pads #use {right:calc(var(--size) + var(--edge) + 10px);width:90px;bottom:28px}
+#pads #swap {left:var(--edge);bottom:calc(var(--size) + 26px)}
+#pads #use.ready {background:#ace5c3;color:#102619;border-color:#eefff0}
+#pads button:active {transform:scale(.95)}
+@media (max-height:510px) {
+  .touch #guide,.touch #survivor-status {display:none}
+  .touch .objectives,.touch .feedback {font-size:11px;padding:3px 8px}
+  .touch header {padding:2px 4px}
+  .touch header button {padding:5px;min-height:30px}
+}
+@media (max-width:530px) {
+  #pads #use {right:var(--edge);bottom:calc(var(--size) + 26px)}
+  .touch #survivor-status {font-size:10px}
+}
+@media (pointer:coarse) {button {touch-action:manipulation}}
+button:disabled {opacity:.65;cursor:default} .touch #repair-progress {width:65px} .touch #guide {pointer-events:none}

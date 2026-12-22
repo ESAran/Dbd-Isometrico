@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121718">
+<title>DBD Isométrico — Fuga e resgate</title>
+<style>
+  :root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; color: #e9efed; background: #121718; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0, #213034, transparent 68%), #121718; }
+  main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0; }
+  header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
+  .project { margin: 0 0 5px; font-size: .78rem; font-weight: 650; letter-spacing: .09em; color: #9ab1aa; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 3.5vw, 2.3rem); line-height: 1.08; font-weight: 650; }
+  button { border: 1px solid #435450; border-radius: 7px; background: #253030; color: inherit; padding: 9px 14px; font: inherit; font-size: .875rem; cursor: pointer; }
+  button:hover { background: #334340; }
+  button:focus-visible { outline: 2px solid #a4dfc1; outline-offset: 3px; }
+  .actions, .perspectives { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .perspectives { gap: 3px; padding: 3px; border: 1px solid #435450; border-radius: 9px; background: #1c2525; }
+  .perspectives button { border-color: transparent; background: transparent; }
+  .perspectives button:hover { background: #334340; }
+  .perspectives button[aria-pressed='true'] { background: #354b44; color: #ddf5e7; }
+  button.primary { background: #a6d5b9; color: #172921; border-color: #a6d5b9; font-weight: 650; }
+  button.primary:hover { background: #c1e6cf; }
+  button.primary:disabled { background: #354b44; color: #c6d9cf; border-color: #435450; cursor: default; }
+  .game { overflow: hidden; border: 1px solid #465653; border-radius: 11px; background: #182023; box-shadow: 0 18px 55px #080d0f8a; }
+  canvas { width: 100%; height: auto; display: block; aspect-ratio: 1120 / 560; cursor: crosshair; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border-top: 1px solid #364541; padding: 13px 16px; font-size: .77rem; background: #1d2627; color: #c2cfca; }
+  .controls, .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 17px; margin: 0; padding: 0; list-style: none; }
+  kbd { display: inline-block; border: 1px solid #4b5b57; border-radius: 4px; background: #293635; color: #e7f2ed; font: inherit; font-size: .72rem; padding: 2px 5px; margin-right: 5px; }
+  .swatch { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--swatch); }
+  .feedback { display: flex; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #364541; background: #223030; font-size: .85rem; }
+  .feedback p { margin: 0; }
+  #hint { color: #e7ddbe; }
+  #status { color: #b5cfc4; }
+  .objectives { display: flex; gap: 10px 18px; flex-wrap: wrap; padding: 10px 16px; border-top: 1px solid #40514a; background: #25332f; font-size: .81rem; color: #c5d7ce; }
+  .objectives strong { color: #ecf4eb; }
+  #repair-progress { width: 90px; height: 9px; accent-color: #b6e0b6; vertical-align: middle; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) { main { width: calc(100% - 24px); padding: 20px 0; } footer { padding: 10px; } }
+</style>
+<main>
+  <header>
+    <div><p class="project">Etapa 4 · Fuga e resgate</p><h1>DBD Isométrico</h1></div>
+    <div class="actions">
+      <div class="perspectives" role="group" aria-label="Perspectiva do jogador">
+        <button type="button" data-role="survivor" aria-pressed="true">Sobrevivente</button>
+        <button type="button" data-role="killer" aria-pressed="false">Assassino</button>
+      </div>
+      <button id="start" class="primary" type="button">Iniciar partida</button>
+      <button id="reset" type="button">Reiniciar</button>
+    </div>
+  </header>
+  <section class="game" aria-label="Partida de fuga e resgate no pátio isométrico">
+    <canvas id="game" width="1120" height="560" aria-describedby="hint" aria-label="Mapa isométrico. Use WASD ou as setas para se mover, o mouse para olhar e E para interagir.">Este protótipo precisa de um navegador com suporte a Canvas 2D.</canvas>
+    <div class="objectives" aria-label="Objetivos da partida">
+      <strong id="generator-count"></strong><span id="gate-status"></span><span id="survivor-status"></span>
+      <progress id="repair-progress" aria-label="Progresso do reparo" max="1" hidden></progress>
+    </div>
+    <div class="feedback"><p id="hint" role="status"></p><p id="status" role="status"></p></div>
+    <footer>
+      <ul class="controls" aria-label="Controles">
+        <li><kbd>W A S D</kbd>Mover</li><li><kbd>Shift</kbd>Correr</li><li><kbd>Mouse</kbd>Olhar</li><li><kbd>E</kbd>Interagir</li><li id="swap-control"><kbd>Q</kbd>Trocar sobrevivente</li>
+      </ul>
+      <ul class="legend" aria-label="Objetos do mapa">
+        <li><span class="swatch" style="--swatch:#de7a53"></span>Gerador</li>
+        <li><span class="swatch" style="--swatch:#88b2b6"></span>Portão</li>
+        <li><span class="swatch" style="--swatch:#c67372"></span>Gancho</li>
+      </ul>
+    </footer>
+  </section>
+</main>
+<script>
+'use strict';
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d', { alpha: false });
+const scene = { width: 1120, height: 560, originX: 494, originY: 57, tileX: 44, tileY: 22 };
+const yard = { width: 12, depth: 9 };
+function createCharacter(role, name, spawn, look) {
+  return { role, name, spawn, initialLook: look, ...spawn, look: { ...look }, radius: 0.22,
+    stride: 0, moving: false, lift: 0, vault: null, state: 'free', waypoint: null, nextPlan: 0, safeFor: 0 };
+}
+
+const survivors = [
+  createCharacter('survivor', 'S1', { x: 6.74, y: 5.75 }, { x: 0, y: -1 }),
+  createCharacter('survivor', 'S2', { x: 2.72, y: 5.93 }, { x: 0, y: 1 }),
+];
+const killer = createCharacter('killer', 'Assassino', { x: 6.81, y: 3.10 }, { x: 0, y: 1 });
+const characters = [killer, ...survivors];
+let player = survivors[0];
+const round = { active: false, winner: '', mode: 'survivor', repair: null, carrying: null, pause: 0 };
+const pointer = { active: false, x: 0, y: 0 };
+const keys = new Set();
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+
+const wallRuns = [
+  { x: 1.25, y: 1.45, w: 4.80, d: 0.18 },
+  { x: 1.25, y: 1.63, w: 0.18, d: 3.43 },
+  { x: 5.87, y: 1.63, w: 0.18, d: 2.16 },
+  { x: 5.87, y: 4.72, w: 0.18, d: 0.34 },
+  { x: 1.43, y: 4.88, w: 1.55, d: 0.18 },
+  { x: 2.98, y: 4.88, w: 1.22, d: 0.18, kind: 'window' },
+  { x: 4.20, y: 4.88, w: 1.67, d: 0.18 },
+  { x: 7.55, y: 3.30, w: 0.18, d: 2.15 },
+  { x: 7.73, y: 5.27, w: 1.67, d: 0.18 },
+];
+
+const vaultWindow = wallRuns.find(wall => wall.kind === 'window');
+const windowCenter = vaultWindow.x + vaultWindow.w / 2;
+const windowSides = [vaultWindow.y - 0.36, vaultWindow.y + vaultWindow.d + 0.36];
+const palletStanding = { x: 6.06, y: 4.72, w: 0.20, d: 0.46 };
+const palletFallen = { x: 6.05, y: 4.83, w: 1.50, d: 0.24 };
+const pallet = { ...palletStanding, kind: 'pallet', down: false };
+
+const generators = [
+  { x: 8.80, y: 4.05 }, { x: 3.75, y: 2.50 }, { x: 2.15, y: 6.62 },
+  { x: 8.05, y: 1.35 }, { x: 9.35, y: 7.60 },
+].map((position, index) => ({ ...position, w: 0.76, d: 0.61, kind: 'generator', number: index + 1, progress: 0 }));
+const gates = [
+  { x: 0.12, y: 6.70, w: 0.16, d: 1.12 }, { x: 11.72, y: 2.14, w: 0.16, d: 1.12 },
+].map((position, index) => ({ ...position, kind: 'gate', number: index + 1, open: false }));
+const hooks = [
+  { x: 8.78, y: 6.42, approach: { x: 8.31, y: 6.54 } },
+  { x: 0.98, y: 3.07, approach: { x: 0.49, y: 3.19 } },
+].map(position => ({ ...position, w: 0.24, d: 0.24, kind: 'hook', victim: null }));
+const repairSeconds = 1.8;
+
+const props = [
+  ...generators, ...gates, ...hooks,
+  pallet,
+  { x: 2.07, y: 2.12, w: 0.74, d: 0.51, kind: 'crate' },
+  { x: 2.85, y: 2.12, w: 0.61, d: 0.51, kind: 'crate' },
+  { x: 10.14, y: 6.90, w: 0.65, d: 0.61, kind: 'crate' },
+  { x: 10.80, y: 6.90, w: 0.54, d: 0.61, kind: 'crate' },
+];
+
+function splitWall(wall) {
+  if (wall.kind === 'window') return [wall];
+  const alongX = wall.w > wall.d;
+  const count = Math.ceil((alongX ? wall.w : wall.d) / 0.45);
+  const stepX = alongX ? wall.w / count : 0;
+  const stepY = alongX ? 0 : wall.d / count;
+  return Array.from({ length: count }, (_, index) => ({
+    x: wall.x + index * stepX, y: wall.y + index * stepY,
+    w: stepX || wall.w, d: stepY || wall.d, kind: 'wall',
+  }));
+}
+
+const walls = wallRuns.flatMap(splitWall);
+const obstacles = [...wallRuns, ...props];
+const objects = [...walls, ...props];
+const visionWalls = wallRuns.filter(wall => wall.kind !== 'window');
+const wallCorners = visionWalls.flatMap(({ x, y, w, d }) => [
+  { x, y }, { x: x + w, y }, { x, y: y + d }, { x: x + w, y: y + d },
+]);
+
+const visionProfiles = {
+  survivor: { halfAngle: 56 * Math.PI / 180, range: 5.25 },
+  killer: { halfAngle: 81 * Math.PI / 180, range: 6.85 },
+};
+const nearbySightRange = 1.45;
+const sightSamples = Array.from({ length: 144 }, (_, index) => -Math.PI + 2 * Math.PI * index / 144);
+const characterColors = {
+  survivor: { coat: '#376e65', shoulders: '#62a78f', head: '#3c4339', face: '#d0ae87' },
+  killer: { coat: '#633e42', shoulders: '#ac6c63', head: '#2e2b2d', face: '#c4b3a0' },
+};
+
+function project(x, y, height = 0) {
+  return { x: scene.originX + (x - y) * scene.tileX, y: scene.originY + (x + y) * scene.tileY - height };
+}
+
+function unprojectVector(x, y) {
+  const horizontal = x / scene.tileX;
+  const vertical = y / scene.tileY;
+  return { x: (vertical + horizontal) / 2, y: (vertical - horizontal) / 2 };
+}
+
+function intersectWall(x, y, dx, dy, wall) {
+  let near = 0;
+  let far = Infinity;
+  for (const [origin, direction, min, max] of [
+    [x, dx, wall.x, wall.x + wall.w], [y, dy, wall.y, wall.y + wall.d],
+  ]) {
+    if (Math.abs(direction) < 1e-8) {
+      if (origin < min || origin > max) return Infinity;
+      continue;
+    }
+    const first = (min - origin) / direction;
+    const second = (max - origin) / direction;
+    near = Math.max(near, Math.min(first, second));
+    far = Math.min(far, Math.max(first, second));
+    if (far < near) return Infinity;
+  }
+  return near;
+}
+
+function rayLength(dx, dy, limit) {
+  const xEdge = dx < 0 ? -player.x : yard.width - player.x;
+  const yEdge = dy < 0 ? -player.y : yard.depth - player.y;
+  const edgeX = Math.abs(dx) < 1e-8 ? Infinity : xEdge / dx;
+  const edgeY = Math.abs(dy) < 1e-8 ? Infinity : yEdge / dy;
+  let distance = Math.min(limit, edgeX, edgeY);
+  for (const wall of visionWalls) {
+    distance = Math.min(distance, intersectWall(player.x, player.y, dx, dy, wall));
+  }
+  return distance;
+}
+
+function angleOffset(angle, facing) {
+  return Math.atan2(Math.sin(angle - facing), Math.cos(angle - facing));
+}
+
+function sightRangeAt(offset, profile) {
+  return Math.abs(offset) <= profile.halfAngle ? profile.range : nearbySightRange;
+}
+
+function sightBoundary(facing, profile) {
+  const offsets = [...sightSamples];
+  const edgeOffset = 0.0001;
+  for (const edge of [-profile.halfAngle, profile.halfAngle]) {
+    offsets.push(edge - edgeOffset, edge + edgeOffset);
+  }
+  // Sample both sides of each corner so close and distant shadows follow the wall edge.
+  for (const corner of wallCorners) {
+    const angle = Math.atan2(corner.y - player.y, corner.x - player.x);
+    offsets.push(angleOffset(angle - edgeOffset, facing), angleOffset(angle + edgeOffset, facing));
+  }
+  offsets.sort((a, b) => a - b);
+  return offsets.map(offset => {
+    const dx = Math.cos(facing + offset);
+    const dy = Math.sin(facing + offset);
+    const distance = rayLength(dx, dy, sightRangeAt(offset, profile));
+    return project(player.x + dx * distance, player.y + dy * distance);
+  });
+}
+
+function canSee(character, facing, profile) {
+  const dx = character.x - player.x;
+  const dy = character.y - player.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-8) return true;
+  const limit = sightRangeAt(angleOffset(Math.atan2(dy, dx), facing), profile);
+  return distance <= limit && rayLength(dx / distance, dy / distance, limit) >= distance - 1e-8;
+}
+
+function polygon(points, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function line(from, to, color, width = 1) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+}
+
+function quad(x, y, w, d, color, z = 0) {
+  polygon([project(x, y, z), project(x + w, y, z), project(x + w, y + d, z), project(x, y + d, z)], color);
+}
+
+function prism({ x, y, w, d }, height, colors, base = 0) {
+  const z = base + height;
+  polygon([project(x, y + d, base), project(x + w, y + d, base), project(x + w, y + d, z), project(x, y + d, z)], colors[1]);
+  polygon([project(x + w, y, base), project(x + w, y + d, base), project(x + w, y + d, z), project(x + w, y, z)], colors[2]);
+  quad(x, y, w, d, colors[0], z);
+}
+
+function hash(x, y) {
+  return ((Math.imul(x + 17, 73856093) ^ Math.imul(y + 31, 19349663)) >>> 0) % 997 / 997;
+}
+
+const ground = document.createElement('canvas');
+ground.width = scene.width * 2;
+ground.height = scene.height * 2;
+const groundCtx = ground.getContext('2d', { alpha: false });
+
+function drawGround() {
+  const background = ctx.createLinearGradient(0, 0, 0, scene.height);
+  background.addColorStop(0, '#293639');
+  background.addColorStop(1, '#171e21');
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, scene.width, scene.height);
+  prism({ x: 0, y: 0, w: yard.width, d: yard.depth }, 12, ['#474d4b', '#303735', '#242e2e'], -12);
+
+  const outdoors = ['#626861', '#5e655e', '#656b64', '#59605a'];
+  const indoors = ['#656460', '#6a6862', '#5f605c', '#6b6a64'];
+  for (let y = 0; y < yard.depth; y++) {
+    for (let x = 0; x < yard.width; x++) {
+      const palette = x >= 1 && x < 6 && y >= 1 && y < 5 ? indoors : outdoors;
+      quad(x + 0.022, y + 0.022, 0.957, 0.957, palette[Math.floor(hash(x, y) * palette.length)]);
+      for (let index = 0; index < 8; index++) {
+        const u = hash(x * 11 + index, y * 3);
+        const v = hash(x * 3, y * 13 + index);
+        quad(x + 0.06 + u * 0.79, y + 0.06 + v * 0.79, 0.08, 0.024, index % 2 ? '#ffffff0f' : '#19232026');
+      }
+    }
+  }
+
+  for (const wall of wallRuns) quad(wall.x, wall.y, wall.w + 0.13, wall.d + 0.15, '#1b25265b');
+  for (let index = 0; index < 9; index++) quad(8.43 + index * 0.175, 3.65, 0.085, 0.075, '#c6a66c80');
+  for (let index = 0; index < 12; index++) quad(0.35 + index * 0.95, 8.82, 0.51, 0.065, '#a6b7a44f');
+  for (const edge of [{ x: 0, y: 0, w: yard.width, d: 0.10 }, { x: 0, y: 0.10, w: 0.10, d: yard.depth - 0.10 }]) {
+    prism(edge, 5, ['#7b8985', '#4c5b59', '#3f4d4c']);
+  }
+}
+
+function bakeGround() {
+  // Render the static ground once using the same projection as the moving objects.
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawGround();
+  ctx.restore();
+  groundCtx.drawImage(canvas, 0, 0);
+}
+
+function drawObject(object) {
+  const { x, y, w, d, kind } = object;
+  const wallColors = ['#a3aba4', '#76847f', '#62726e'];
+  if (kind === 'wall') {
+    prism(object, 36, wallColors);
+    return;
+  }
+  if (kind === 'window') {
+    const frame = ['#a5c3c1', '#749c9f', '#527b7f'];
+    prism(object, 10, wallColors);
+    prism({ x, y, w: 0.09, d }, 26, frame, 10);
+    prism({ x: x + w - 0.09, y, w: 0.09, d }, 26, frame, 10);
+    prism(object, 4, frame, 32);
+    prism({ x, y: y - 0.025, w, d: d + 0.05 }, 2, frame, 10);
+    return;
+  }
+  if (kind === 'generator') {
+    quad(x + 0.08, y + 0.055, w + 0.07, d + 0.09, '#2129279e');
+    prism(object, 14, ['#68716c', '#343e3c', '#283231']);
+    const powered = object.progress === 1;
+    const cover = powered ? ['#8bb88a', '#557f58', '#3e6143'] : ['#db7951', '#ac563e', '#804331'];
+    prism({ x: x + 0.07, y: y + 0.045, w: w - 0.14, d: d - 0.09 }, 12, cover, 14);
+    prism({ x: x + 0.23, y: y + 0.17, w: 0.13, d: 0.11 }, 2, ['#e8dfab', '#938761', '#755a48'], 26);
+    line(project(x + w, y + d * 0.7, 6), project(x + w + 0.29, y + d + 0.19), '#272e2b', 2);
+    if (object.progress > 0 && !powered) {
+      const meter = project(x + w / 2, y + d / 2, 34);
+      line({ x: meter.x - 13, y: meter.y }, { x: meter.x + 13, y: meter.y }, '#25302b', 4);
+      line({ x: meter.x - 13, y: meter.y }, { x: meter.x - 13 + 26 * object.progress, y: meter.y }, '#bae0a9', 3);
+    }
+    return;
+  }
+  if (kind === 'gate') {
+    const colors = ['#b2c8c6', '#6a8588', '#536e74'];
+    prism({ x, y, w, d: 0.10 }, 35, colors);
+    prism({ x, y: y + d - 0.10, w, d: 0.10 }, 35, colors);
+    const rail = object.open ? '#a5d1a8' : portalsReady() ? '#d7b777' : '#829b9f';
+    const endsAt = object.open ? y + 0.36 : y + d;
+    for (const height of [10, 20, 30]) line(project(x + w / 2, y, height), project(x + w / 2, endsAt, height), rail, 2.4);
+    return;
+  }
+  if (kind === 'hook') {
+    prism(object, 4, ['#987b79', '#745956', '#5b4c4c']);
+    const color = object.victim ? '#e6a09a' : '#bd7c78';
+    const top = project(x + w / 2, y + d / 2, 38);
+    line(project(x + w / 2, y + d / 2, 4), top, color, 3.5);
+    line(top, project(x - 0.15, y + d / 2, 38), color, 3);
+    line(project(x - 0.15, y + d / 2, 38), project(x - 0.15, y + d / 2, 31), color, 2.5);
+    return;
+  }
+  if (kind === 'pallet') {
+    quad(x + 0.05, y, w + 0.11, d + 0.11, '#2229228f');
+    const wood = ['#dfba80', '#ac8256', '#7f6447'];
+    if (object.down) {
+      prism(object, 5, wood);
+      for (let slat = 1; slat < 8; slat++) {
+        const seam = x + w * slat / 8;
+        line(project(seam, y, 5), project(seam, y + d, 5), '#806142', 1);
+      }
+    } else {
+      prism({ x, y, w, d }, 5, wood, 2);
+      for (let slat = 0; slat < 4; slat++) {
+        prism({ x: x + 0.025, y: y + slat * d / 4, w: w - 0.05, d: d / 4 - 0.014 }, 23, wood, 2);
+      }
+    }
+    return;
+  }
+  prism(object, 15, ['#8a816d', '#6a6857', '#55594c']);
+  line(project(x, y + d * 0.5, 15), project(x + w, y + d * 0.5, 15), '#5d574a', 1);
+}
+
+function dot(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function screenLook(character, foot) {
+  const aim = project(character.x + character.look.x, character.y + character.look.y);
+  const distance = Math.hypot(aim.x - foot.x, aim.y - foot.y);
+  return { dx: (aim.x - foot.x) / distance, dy: (aim.y - foot.y) / distance };
+}
+
+function drawCharacter(character, role) {
+  const groundPoint = project(character.x, character.y);
+  const { dx, dy } = screenLook(character, groundPoint);
+  const foot = { x: groundPoint.x, y: groundPoint.y - (character.lift || 0) };
+  const step = character.moving ? Math.sin(character.stride) * 4 : 0;
+  const bob = Math.abs(step) * 0.32;
+  const colors = characterColors[role];
+
+  ctx.fillStyle = '#121b1aa1';
+  ctx.beginPath();
+  ctx.ellipse(groundPoint.x, groundPoint.y, 12, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = 'round';
+  line({ x: foot.x - 3, y: foot.y - 10 - bob }, { x: foot.x - 4 + dx * step, y: foot.y - 1 + dy * step }, '#273631', 4);
+  line({ x: foot.x + 3, y: foot.y - 10 - bob }, { x: foot.x + 4 - dx * step, y: foot.y - 1 - dy * step }, '#34433b', 4);
+  line({ x: foot.x, y: foot.y - 10 - bob }, { x: foot.x, y: foot.y - 19 - bob }, colors.coat, 11);
+  line({ x: foot.x - 4, y: foot.y - 19 - bob }, { x: foot.x + 4, y: foot.y - 19 - bob }, colors.shoulders, 5);
+  dot(foot.x + dx * 1.5, foot.y - 25 - bob, 4.6, colors.head);
+  dot(foot.x + dx * 3.2, foot.y - 24 - bob + dy, 2.5, colors.face);
+  ctx.lineCap = 'butt';
+}
+
+function shadeOutsideSight(boundary) {
+  ctx.beginPath();
+  ctx.rect(0, 0, scene.width, scene.height);
+  ctx.moveTo(boundary[0].x, boundary[0].y);
+  for (const point of boundary) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fillStyle = '#16212c94';
+  ctx.fill('evenodd');
+}
+
+function drawAimGuide() {
+  const foot = project(player.x, player.y);
+  const { dx, dy } = screenLook(player, foot);
+  const facing = Math.atan2(player.look.y, player.look.x);
+  const directionX = Math.cos(facing);
+  const directionY = Math.sin(facing);
+  const openDistance = rayLength(directionX, directionY, 1.5);
+  const end = project(player.x + directionX * openDistance, player.y + directionY * openDistance);
+  const length = Math.min(32, Math.hypot(end.x - foot.x, end.y - foot.y));
+  ctx.strokeStyle = '#c9f5daba';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(foot.x, foot.y, 11, 5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (length > 13) {
+    line({ x: foot.x + dx * 13, y: foot.y + dy * 13 }, { x: foot.x + dx * length, y: foot.y + dy * length }, '#bbf7c9', 2);
+  }
+}
+
+function overlapsBox(x, y, box) {
+  const dx = x - Math.max(box.x, Math.min(x, box.x + box.w));
+  const dy = y - Math.max(box.y, Math.min(y, box.y + box.d));
+  return dx * dx + dy * dy < player.radius * player.radius;
+}
+
+function blocked(x, y) {
+  const r = player.radius;
+  if (x < r || y < r || x > yard.width - r || y > yard.depth - r) return true;
+  return obstacles.some(box => overlapsBox(x, y, box));
+}
+
+function moveOnGround(character, nextX, nextY) {
+  const { x, y } = character;
+  if (!blocked(nextX, character.y)) character.x = nextX;
+  if (!blocked(character.x, nextY)) character.y = nextY;
+  character.moving = character.x !== x || character.y !== y;
+}
+
+function usableWindow() {
+  if (Math.abs(player.x - windowCenter) > 0.59) return null;
+  const side = player.y < vaultWindow.y + vaultWindow.d / 2 ? 0 : 1;
+  if (Math.abs(player.y - windowSides[side]) > 0.53) return null;
+  return { x: windowCenter, y: windowSides[1 - side] };
+}
+
+function nearPallet() {
+  return Math.hypot(player.x - (palletFallen.x + palletFallen.w / 2), player.y - (palletFallen.y + palletFallen.d / 2)) <= 1.0;
+}
+
+function clearanceForPallet() {
+  return characters.every(character => character.state !== 'free' || !overlapsBox(character.x, character.y, palletFallen));
+}
+
+function repairedCount() {
+  return generators.filter(generator => generator.progress === 1).length;
+}
+
+function portalsReady() {
+  return repairedCount() === generators.length;
+}
+
+function canReach(actor, target, range) {
+  const dx = target.x + (target.w || 0) / 2 - actor.x;
+  const dy = target.y + (target.d || 0) / 2 - actor.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance > range) return false;
+  if (distance < 1e-8) return true;
+  const reaches = obstacle => intersectWall(actor.x, actor.y, dx / distance, dy / distance, obstacle) > distance;
+  return wallRuns.every(reaches) && (!pallet.down || reaches(pallet));
+}
+
+function roundAction() {
+  if (!round.active) return null;
+  if (player.role === 'killer') {
+    if (round.carrying) {
+      const hook = hooks.find(station => !station.victim && canReach(player, station, 0.95));
+      return hook ? { type: 'hook', target: hook, text: 'E · Colocar no gancho' } : { text: 'Leve o sobrevivente a um gancho livre' };
+    }
+    const survivor = survivors.find(candidate => candidate.state === 'free' && candidate.safeFor === 0 && canReach(player, candidate, 0.73));
+    return survivor ? { type: 'capture', target: survivor, text: 'E · Capturar sobrevivente' } : null;
+  }
+
+  if (round.repair) return { type: 'pauseRepair', text: 'Reparando gerador ' + round.repair.number + ' · E pausa' };
+  const hook = hooks.find(station => station.victim && canReach(player, station, 0.95));
+  if (hook) return { type: 'rescue', target: hook, text: 'E · Resgatar ' + hook.victim.name };
+  const gate = gates.find(portal => canReach(player, portal, 0.94));
+  if (gate) {
+    if (gate.open) return { type: 'escape', target: gate, text: 'E · Fugir pelo portão ' + gate.number };
+    return portalsReady() ? { type: 'open', target: gate, text: 'E · Abrir portão ' + gate.number } : { text: 'Portão trancado · Repare os cinco geradores' };
+  }
+  const generator = generators.find(asset => asset.progress < 1 && canReach(player, asset, 1.08));
+  return generator ? { type: 'repair', target: generator, text: 'E · Reparar gerador ' + generator.number } : null;
+}
+
+function actionAtPlayer() {
+  if (round.winner) return { text: 'Reinicie para jogar outra partida' };
+  if (player.state !== 'free') return { text: 'Sobrevivente capturado' };
+  if (player.vault) return { text: 'Saltando pela janela' };
+  const objective = roundAction();
+  if (objective?.type || (round.carrying && player.role === 'killer')) return objective;
+  const destination = usableWindow();
+  if (destination) return { type: 'vault', target: destination, text: 'E · Pular janela' };
+  if (nearPallet()) {
+    if (pallet.down) return { text: 'Pallet derrubado · Use o desvio' };
+    if (player.role === 'killer') return { text: 'Pallet · O sobrevivente pode derrubá-lo' };
+    if (clearanceForPallet()) return { type: 'pallet', text: 'E · Derrubar pallet' };
+    return { text: 'Pallet · Aguarde a passagem ficar livre' };
+  }
+  return objective || { text: round.active ? 'Aproxime-se de um objetivo' : 'Inicie a partida para ativar os objetivos' };
+}
+
+function selectSurvivor(survivor) {
+  player = survivor;
+  round.repair = null;
+  killer.nextPlan = 0;
+  keys.clear();
+}
+
+function switchSurvivor() {
+  if (round.mode !== 'survivor' || round.winner || player.vault) return;
+  const partner = survivors.find(survivor => survivor !== player && survivor.state === 'free');
+  if (partner) selectSurvivor(partner);
+}
+
+function catchSurvivor(survivor) {
+  round.carrying = survivor;
+  survivor.state = 'carried';
+  survivor.moving = false;
+  killer.nextPlan = 0;
+  if (survivor === player) {
+    round.repair = null;
+    switchSurvivor();
+  }
+}
+
+function finishRound(winner) {
+  round.winner = winner;
+  round.active = false;
+  round.repair = null;
+  keys.clear();
+}
+
+function putOnHook(hook) {
+  const victim = round.carrying;
+  hook.victim = victim;
+  Object.assign(victim, { x: hook.x - 0.13, y: hook.y + 0.12, state: 'hooked', lift: 10 });
+  round.carrying = null;
+  round.pause = 2.75;
+  killer.nextPlan = 0;
+  if (survivors.every(survivor => survivor.state === 'hooked')) finishRound('killer');
+}
+
+function rescue(hook) {
+  Object.assign(hook.victim, hook.approach, { state: 'free', lift: 0, safeFor: 2.0 });
+  hook.victim = null;
+  player.safeFor = 1.0;
+  killer.nextPlan = 0;
+}
+
+function interact() {
+  const { type, target } = actionAtPlayer();
+  switch (type) {
+    case 'vault':
+      player.vault = { from: { x: player.x, y: player.y }, to: target, elapsed: 0,
+        duration: player.role === 'survivor' ? 0.34 : 0.64 };
+      break;
+    case 'pallet':
+      Object.assign(pallet, palletFallen, { down: true });
+      killer.nextPlan = 0;
+      break;
+    case 'repair': round.repair = target; break;
+    case 'pauseRepair': round.repair = null; break;
+    case 'open': target.open = true; break;
+    case 'escape':
+      player.state = 'escaped';
+      finishRound('survivor');
+      break;
+    case 'capture': catchSurvivor(target); break;
+    case 'hook': putOnHook(target); break;
+    case 'rescue': rescue(target); break;
+  }
+}
+
+function advanceVault(seconds) {
+  const vault = player.vault;
+  vault.elapsed += seconds;
+  const progress = Math.min(1, vault.elapsed / vault.duration);
+  const align = Math.min(1, progress / 0.23);
+  const cross = Math.max(0, (progress - 0.18) / 0.82);
+  player.x = vault.from.x + (vault.to.x - vault.from.x) * align;
+  player.y = vault.from.y + (vault.to.y - vault.from.y) * cross;
+  player.lift = 16 * Math.sin(progress * Math.PI);
+  if (progress === 1) {
+    player.vault = null;
+    player.lift = 0;
+  }
+}
+
+const gridStep = 0.25;
+const gridColumns = yard.width / gridStep;
+const gridRows = yard.depth / gridStep;
+const gridPoints = Array.from({ length: gridColumns * gridRows }, (_, index) => ({
+  x: (index % gridColumns + 0.5) * gridStep,
+  y: (Math.floor(index / gridColumns) + 0.5) * gridStep,
+}));
+const gridLinks = gridPoints.map((_, index) => {
+  const column = index % gridColumns;
+  const row = Math.floor(index / gridColumns);
+  return [
+    column > 0 ? index - 1 : -1,
+    column < gridColumns - 1 ? index + 1 : -1,
+    row > 0 ? index - gridColumns : -1,
+    row < gridRows - 1 ? index + gridColumns : -1,
+  ].filter(link => link !== -1);
+});
+
+function clearWalk(from, to) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12));
+  for (let index = 1; index <= steps; index++) {
+    if (blocked(from.x + dx * index / steps, from.y + dy * index / steps)) return false;
+  }
+  return true;
+}
+
+function closestCell(point, open) {
+  const column = Math.floor(point.x / gridStep);
+  const row = Math.floor(point.y / gridStep);
+  let best = -1;
+  let bestDistance = Infinity;
+  for (let y = Math.max(0, row - 2); y <= Math.min(gridRows - 1, row + 2); y++) {
+    for (let x = Math.max(0, column - 2); x <= Math.min(gridColumns - 1, column + 2); x++) {
+      const index = y * gridColumns + x;
+      if (!open[index]) continue;
+      const cell = gridPoints[index];
+      const distance = Math.hypot(cell.x - point.x, cell.y - point.y);
+      if (distance < bestDistance && clearWalk(point, cell)) {
+        best = index;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+function nextWaypoint(from, to) {
+  if (clearWalk(from, to)) return { x: to.x, y: to.y };
+
+  const open = gridPoints.map(point => !blocked(point.x, point.y));
+  const start = closestCell(from, open);
+  const goal = closestCell(to, open);
+  if (start === -1 || goal === -1) return null;
+
+  const predecessor = new Int16Array(gridPoints.length).fill(-1);
+  predecessor[start] = start;
+  const queue = [start];
+  for (let index = 0; index < queue.length && predecessor[goal] === -1; index++) {
+    const current = queue[index];
+    for (const next of gridLinks[current]) {
+      if (open[next] && predecessor[next] === -1 && clearWalk(gridPoints[current], gridPoints[next])) {
+        predecessor[next] = current;
+        queue.push(next);
+      }
+    }
+  }
+  if (predecessor[goal] === -1) return null;
+
+  // Pick the furthest point on the route that can be reached in a straight line.
+  for (let current = goal; current !== start; current = predecessor[current]) {
+    if (clearWalk(from, gridPoints[current])) return gridPoints[current];
+  }
+  return gridPoints[start];
+}
+
+function navigate(character, target, speed, seconds) {
+  character.moving = false;
+  character.nextPlan -= seconds;
+  if (character.nextPlan <= 0) {
+    character.waypoint = nextWaypoint(character, target);
+    character.nextPlan = 0.24;
+  }
+  if (!character.waypoint) return;
+
+  const dx = character.waypoint.x - character.x;
+  const dy = character.waypoint.y - character.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= 0.002) return;
+  const step = Math.min(distance, seconds * speed);
+  moveOnGround(character, character.x + dx * step / distance, character.y + dy * step / distance);
+  if (character.moving) {
+    character.look = { x: dx / distance, y: dy / distance };
+    character.stride += seconds * 14;
+  }
+}
+
+const escapeCourse = [
+  { x: 6.70, y: 6.62 }, { x: 4.80, y: 6.64 }, { x: 1.60, y: 5.82 },
+  { x: 0.52, y: 4.40 }, { x: 0.52, y: 0.99 }, { x: 4.75, y: 0.82 }, { x: 6.82, y: 3.10 },
+];
+
+function advanceTestCharacters(seconds) {
+  if (round.mode === 'killer') {
+    const runner = survivors[0];
+    if (runner.state !== 'free') return;
+    const target = escapeCourse[runner.courseIndex];
+    if (Math.hypot(runner.x - target.x, runner.y - target.y) < 0.24) {
+      runner.courseIndex = (runner.courseIndex + 1) % escapeCourse.length;
+      runner.nextPlan = 0;
+    }
+    navigate(runner, escapeCourse[runner.courseIndex], 2.25, seconds);
+    return;
+  }
+
+  if (round.pause > 0) {
+    round.pause = Math.max(0, round.pause - seconds);
+    killer.moving = false;
+    return;
+  }
+  if (round.carrying) {
+    const available = hooks.filter(hook => !hook.victim);
+    const hook = available.reduce((closest, candidate) => (
+      Math.hypot(candidate.approach.x - killer.x, candidate.approach.y - killer.y) <
+      Math.hypot(closest.approach.x - killer.x, closest.approach.y - killer.y) ? candidate : closest
+    ), available[0]);
+    if (!hook) return;
+    if (canReach(killer, hook, 0.72)) putOnHook(hook);
+    else navigate(killer, hook.approach, 2.05, seconds);
+    return;
+  }
+  if (player.state === 'free') {
+    if (!player.vault && player.safeFor === 0 && canReach(killer, player, 0.43)) catchSurvivor(player);
+    else navigate(killer, player.vault?.to || player, 2.18, seconds);
+  }
+}
+
+function advanceRound(seconds, tryingToMove) {
+  if (!round.active) return;
+  for (const survivor of survivors) survivor.safeFor = Math.max(0, survivor.safeFor - seconds);
+  if (round.repair) {
+    if (tryingToMove || player.state !== 'free' || !canReach(player, round.repair, 1.10)) round.repair = null;
+    else {
+      round.repair.progress = Math.min(1, round.repair.progress + seconds / repairSeconds);
+      if (round.repair.progress === 1) round.repair = null;
+    }
+  }
+  advanceTestCharacters(seconds);
+  if (round.carrying) {
+    const victim = round.carrying;
+    Object.assign(victim, { x: killer.x - 0.12, y: killer.y - 0.12, lift: 13 });
+  }
+}
+
+const startButton = document.querySelector('#start');
+const hint = document.querySelector('#hint');
+const status = document.querySelector('#status');
+const generatorCount = document.querySelector('#generator-count');
+const gateStatus = document.querySelector('#gate-status');
+const survivorStatus = document.querySelector('#survivor-status');
+const repairProgress = document.querySelector('#repair-progress');
+const survivorLabels = { free: 'livre', carried: 'carregado', hooked: 'no gancho', escaped: 'escapou' };
+const swapControl = document.querySelector('#swap-control');
+
+function updateFeedback() {
+  const result = round.winner === 'killer' ? 'Assassino venceu' : round.winner === 'survivor' ? 'Sobreviventes venceram' : '';
+  const count = repairedCount();
+  const openGates = gates.filter(gate => gate.open).length;
+  const players = survivors.map(survivor => survivor.name + ' ' + survivorLabels[survivor.state] + (survivor === player ? ' (você)' : '')).join(' · ');
+  const labels = [
+    [hint, actionAtPlayer().text], [status, result || (round.active ? 'Partida em andamento' : 'Treino livre')],
+    [generatorCount, 'Geradores ' + count + ' / ' + generators.length], [survivorStatus, players],
+    [gateStatus, count < generators.length ? 'Portões trancados' : openGates ? openGates + ' / ' + gates.length + ' portões abertos' : 'Portões liberados'],
+  ];
+  for (const [element, value] of labels) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  if (startButton.disabled !== round.active) startButton.disabled = round.active;
+  repairProgress.hidden = !round.repair;
+  if (round.repair) repairProgress.value = round.repair.progress;
+  swapControl.hidden = round.mode !== 'survivor';
+}
+
+function pressed(first, second) {
+  return Number(keys.has(first) || keys.has(second));
+}
+
+function update(seconds) {
+  const horizontal = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
+  const vertical = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp');
+  player.moving = false;
+
+  if (player.vault) advanceVault(seconds);
+  else if (!round.winner && player.state === 'free' && (horizontal || vertical)) {
+    const direction = unprojectVector(horizontal, vertical);
+    const distance = Math.hypot(direction.x, direction.y);
+    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const speed = player === killer && round.carrying ? 2.24 : running ? 4.2 : 2.6;
+    const step = speed * seconds / distance;
+    const nextX = player.x + direction.x * step;
+    const nextY = player.y + direction.y * step;
+    moveOnGround(player, nextX, nextY);
+    if (player.moving) player.stride += seconds * (running ? 20 : 13);
+  }
+
+  if (pointer.active) {
+    const foot = project(player.x, player.y);
+    const direction = unprojectVector(pointer.x - foot.x, pointer.y - foot.y);
+    const distance = Math.hypot(direction.x, direction.y);
+    if (distance > 0.12) player.look = { x: direction.x / distance, y: direction.y / distance };
+  }
+
+  advanceRound(seconds, Boolean(horizontal || vertical));
+  updateFeedback();
+}
+
+function draw() {
+  const facing = Math.atan2(player.look.y, player.look.x);
+  const profile = visionProfiles[player.role];
+  const visible = characters.filter(character => character.state !== 'escaped' && (character === player || canSee(character, facing, profile)));
+  const ordered = [...objects, ...visible];
+  ordered.sort((a, b) => a.x + a.y - b.x - b.y);
+  ctx.drawImage(ground, 0, 0, scene.width, scene.height);
+  for (const item of ordered) {
+    if (item.role) drawCharacter(item, item.role);
+    else drawObject(item);
+  }
+  shadeOutsideSight(sightBoundary(facing, profile));
+  if (player.state === 'free') drawAimGuide();
+}
+
+function prepareCanvas() {
+  canvas.width = ground.width;
+  canvas.height = ground.height;
+  bakeGround();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  draw();
+}
+
+function trackPointer(event) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = (event.clientX - rect.left) * scene.width / rect.width;
+  pointer.y = (event.clientY - rect.top) * scene.height / rect.height;
+  pointer.active = true;
+}
+
+canvas.addEventListener('pointerenter', trackPointer);
+canvas.addEventListener('pointermove', trackPointer);
+canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+window.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.code === 'KeyE') {
+    if (!event.repeat) interact();
+    event.preventDefault();
+    return;
+  }
+  if (event.code === 'KeyQ') {
+    if (!event.repeat) switchSurvivor();
+    event.preventDefault();
+    return;
+  }
+  if (!movementKeys.has(event.code)) return;
+  keys.add(event.code);
+  event.preventDefault();
+});
+window.addEventListener('keyup', event => { keys.delete(event.code); });
+window.addEventListener('blur', () => { keys.clear(); pointer.active = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+const roleButtons = document.querySelectorAll('[data-role]');
+function resetRound() {
+  for (const character of characters) {
+    Object.assign(character, character.spawn, { look: { ...character.initialLook }, stride: 0, moving: false,
+      lift: 0, vault: null, state: 'free', waypoint: null, nextPlan: 0, safeFor: 0, courseIndex: 0 });
+  }
+  for (const generator of generators) generator.progress = 0;
+  for (const gate of gates) gate.open = false;
+  for (const hook of hooks) hook.victim = null;
+  player = round.mode === 'killer' ? killer : survivors[0];
+  Object.assign(pallet, palletStanding, { down: false });
+  Object.assign(round, { active: false, winner: '', repair: null, carrying: null, pause: 0 });
+  pointer.active = false;
+  keys.clear();
+  updateFeedback();
+}
+
+for (const button of roleButtons) {
+  button.addEventListener('click', () => {
+    if (round.mode === button.dataset.role) return;
+    round.mode = button.dataset.role;
+    resetRound();
+    for (const option of roleButtons) option.setAttribute('aria-pressed', String(option === button));
+  });
+}
+document.querySelector('#reset').addEventListener('click', resetRound);
+startButton.addEventListener('click', () => {
+  if (round.winner) resetRound();
+  round.active = true;
+  killer.nextPlan = 0;
+  updateFeedback();
+});
+
+resetRound();
+prepareCanvas();
+let previous = performance.now();
+function frame(now) {
+  update(Math.max(0, Math.min((now - previous) / 1000, 0.03)));
+  previous = now;
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>

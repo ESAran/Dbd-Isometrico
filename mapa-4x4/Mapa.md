@@ -32,4 +32,4 @@ O **4 × 4 é provisório**. O primeiro teste serve para medir o tempo de traves
 
 No Chrome, testei o salto das seis janelas e, em cada um dos quatro pallets, a passagem em pé, o bloqueio de ponta a ponta após a queda, o salto do sobrevivente, a quebra pelo assassino e a reabertura. Testei também o perseguidor de teste quebrando um pallet e retomando a perseguição. Os 16 setores, os cinco geradores, os dois portões e os seis ganchos continuam acessíveis com todos os pallets derrubados.
 
-O [protótipo local](../index.html) mantém a partida de teste da etapa 4. A validação do tamanho e das rotas vem antes dos bots da [etapa 5](../Roadmap.md).
+O [protótipo local](index.html) mantém a partida de teste da etapa 4. A validação do tamanho e das rotas vem antes dos bots da [etapa 5](../Roadmap.md).

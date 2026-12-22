@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121718">
+<title>dbd dê botao — Campo de visão</title>
+<style>
+  :root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; color: #e9efed; background: #121718; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0, #213034, transparent 68%), #121718; }
+  main { width: min(1240px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0; }
+  header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
+  .project { margin: 0 0 5px; font-size: .78rem; font-weight: 650; letter-spacing: .09em; color: #9ab1aa; }
+  h1 { margin: 0; font-size: clamp(1.5rem, 3.5vw, 2.3rem); line-height: 1.08; font-weight: 650; }
+  button { border: 1px solid #435450; border-radius: 7px; background: #253030; color: inherit; padding: 9px 14px; font: inherit; font-size: .875rem; cursor: pointer; }
+  button:hover { background: #334340; }
+  button:focus-visible { outline: 2px solid #a4dfc1; outline-offset: 3px; }
+  .actions, .perspectives { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .perspectives { gap: 3px; padding: 3px; border: 1px solid #435450; border-radius: 9px; background: #1c2525; }
+  .perspectives button { border-color: transparent; background: transparent; }
+  .perspectives button:hover { background: #334340; }
+  .perspectives button[aria-pressed='true'] { background: #354b44; color: #ddf5e7; }
+  .game { overflow: hidden; border: 1px solid #465653; border-radius: 11px; background: #182023; box-shadow: 0 18px 55px #080d0f8a; }
+  canvas { width: 100%; height: auto; display: block; aspect-ratio: 1120 / 560; cursor: crosshair; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; border-top: 1px solid #364541; padding: 13px 16px; font-size: .77rem; background: #1d2627; color: #c2cfca; }
+  .controls, .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 17px; margin: 0; padding: 0; list-style: none; }
+  kbd { display: inline-block; border: 1px solid #4b5b57; border-radius: 4px; background: #293635; color: #e7f2ed; font: inherit; font-size: .72rem; padding: 2px 5px; margin-right: 5px; }
+  .swatch { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--swatch); }
+  @media (max-width: 600px) { main { width: calc(100% - 24px); padding: 20px 0; } footer { padding: 10px; } }
+</style>
+<main>
+  <header>
+    <div><p class="project">dbd dê botao</p><h1>Campo de visão</h1></div>
+    <div class="actions">
+      <div class="perspectives" role="group" aria-label="Perspectiva do jogador">
+        <button type="button" data-role="survivor" aria-pressed="true">Sobrevivente</button>
+        <button type="button" data-role="killer" aria-pressed="false">Assassino</button>
+      </div>
+      <button id="reset" type="button">Reiniciar</button>
+    </div>
+  </header>
+  <section class="game" aria-label="Teste de campo de visão em um pátio isométrico">
+    <canvas id="game" width="1120" height="560" aria-label="Mapa isométrico. Use WASD ou as setas para se mover e o mouse para olhar. Personagens só aparecem quando estão à vista.">Este protótipo precisa de um navegador com suporte a Canvas 2D.</canvas>
+    <footer>
+      <ul class="controls" aria-label="Controles">
+        <li><kbd>W A S D</kbd>Mover</li><li><kbd>Shift</kbd>Correr</li><li><kbd>Mouse</kbd>Olhar</li>
+      </ul>
+      <ul class="legend" aria-label="Objetos do mapa">
+        <li><span class="swatch" style="--swatch:#de7a53"></span>Gerador</li>
+        <li><span class="swatch" style="--swatch:#d4a96c"></span>Pallet</li>
+        <li><span class="swatch" style="--swatch:#88b2b6"></span>Janela</li>
+      </ul>
+    </footer>
+  </section>
+</main>
+<script>
+'use strict';
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d', { alpha: false });
+const scene = { width: 1120, height: 560, originX: 494, originY: 57, tileX: 44, tileY: 22 };
+const yard = { width: 12, depth: 9 };
+const spawn = { x: 7.3, y: 6.5 };
+const initialLook = { x: 0.90, y: -0.44 };
+const player = { ...spawn, role: 'survivor', radius: 0.22, look: { ...initialLook }, stride: 0, moving: false };
+const pointer = { active: false, x: 0, y: 0 };
+const keys = new Set();
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+
+const wallRuns = [
+  { x: 1.25, y: 1.45, w: 4.80, d: 0.18 },
+  { x: 1.25, y: 1.63, w: 0.18, d: 3.43 },
+  { x: 5.87, y: 1.63, w: 0.18, d: 2.16 },
+  { x: 5.87, y: 4.72, w: 0.18, d: 0.34 },
+  { x: 1.43, y: 4.88, w: 1.55, d: 0.18 },
+  { x: 2.98, y: 4.88, w: 1.22, d: 0.18, kind: 'window' },
+  { x: 4.20, y: 4.88, w: 1.67, d: 0.18 },
+  { x: 7.55, y: 3.30, w: 0.18, d: 2.15 },
+  { x: 7.73, y: 5.27, w: 1.67, d: 0.18 },
+];
+
+const props = [
+  { x: 8.80, y: 4.05, w: 0.76, d: 0.61, kind: 'generator' },
+  { x: 6.38, y: 4.73, w: 0.69, d: 0.31, kind: 'pallet' },
+  { x: 2.07, y: 2.12, w: 0.74, d: 0.51, kind: 'crate' },
+  { x: 2.85, y: 2.12, w: 0.61, d: 0.51, kind: 'crate' },
+  { x: 10.14, y: 6.90, w: 0.65, d: 0.61, kind: 'crate' },
+  { x: 10.80, y: 6.90, w: 0.54, d: 0.61, kind: 'crate' },
+];
+
+function splitWall(wall) {
+  if (wall.kind === 'window') return [wall];
+  const alongX = wall.w > wall.d;
+  const count = Math.ceil((alongX ? wall.w : wall.d) / 0.45);
+  const stepX = alongX ? wall.w / count : 0;
+  const stepY = alongX ? 0 : wall.d / count;
+  return Array.from({ length: count }, (_, index) => ({
+    x: wall.x + index * stepX, y: wall.y + index * stepY,
+    w: stepX || wall.w, d: stepY || wall.d, kind: 'wall',
+  }));
+}
+
+const walls = wallRuns.flatMap(splitWall);
+const obstacles = [...wallRuns, ...props];
+const objects = [...walls, ...props];
+const visionWalls = wallRuns.filter(wall => wall.kind !== 'window');
+const wallCorners = visionWalls.flatMap(({ x, y, w, d }) => [
+  { x, y }, { x: x + w, y }, { x, y: y + d }, { x: x + w, y: y + d },
+]);
+
+const visionProfiles = {
+  survivor: { halfAngle: 56 * Math.PI / 180, range: 5.25 },
+  killer: { halfAngle: 81 * Math.PI / 180, range: 6.85 },
+};
+const testCharacters = [
+  { x: 9.82, y: 6.1, look: { x: -1, y: 0.25 } },
+  { x: 4.30, y: 3.10, look: { x: 0.2, y: 1 } },
+  { x: 3.70, y: 6.45, look: { x: 0.8, y: -1 } },
+];
+const characterColors = {
+  survivor: { coat: '#376e65', shoulders: '#62a78f', head: '#3c4339', face: '#d0ae87' },
+  killer: { coat: '#633e42', shoulders: '#ac6c63', head: '#2e2b2d', face: '#c4b3a0' },
+};
+
+function project(x, y, height = 0) {
+  return { x: scene.originX + (x - y) * scene.tileX, y: scene.originY + (x + y) * scene.tileY - height };
+}
+
+function unprojectVector(x, y) {
+  const horizontal = x / scene.tileX;
+  const vertical = y / scene.tileY;
+  return { x: (vertical + horizontal) / 2, y: (vertical - horizontal) / 2 };
+}
+
+function intersectWall(x, y, dx, dy, wall) {
+  let near = 0;
+  let far = Infinity;
+  for (const [origin, direction, min, max] of [
+    [x, dx, wall.x, wall.x + wall.w], [y, dy, wall.y, wall.y + wall.d],
+  ]) {
+    if (Math.abs(direction) < 1e-8) {
+      if (origin < min || origin > max) return Infinity;
+      continue;
+    }
+    const first = (min - origin) / direction;
+    const second = (max - origin) / direction;
+    near = Math.max(near, Math.min(first, second));
+    far = Math.min(far, Math.max(first, second));
+    if (far < near) return Infinity;
+  }
+  return near;
+}
+
+function rayLength(dx, dy, limit) {
+  const xEdge = dx < 0 ? -player.x : yard.width - player.x;
+  const yEdge = dy < 0 ? -player.y : yard.depth - player.y;
+  const edgeX = Math.abs(dx) < 1e-8 ? Infinity : xEdge / dx;
+  const edgeY = Math.abs(dy) < 1e-8 ? Infinity : yEdge / dy;
+  let distance = Math.min(limit, edgeX, edgeY);
+  for (const wall of visionWalls) {
+    distance = Math.min(distance, intersectWall(player.x, player.y, dx, dy, wall));
+  }
+  return distance;
+}
+
+function angleOffset(angle, facing) {
+  return Math.atan2(Math.sin(angle - facing), Math.cos(angle - facing));
+}
+
+function sightBoundary(facing, { halfAngle, range }) {
+  const segments = 72;
+  const offsets = Array.from({ length: segments + 1 }, (_, index) => -halfAngle + 2 * halfAngle * index / segments);
+  // Sample on both sides of a corner so the shadow follows the wall edge.
+  for (const corner of wallCorners) {
+    const angle = Math.atan2(corner.y - player.y, corner.x - player.x);
+    const offset = angleOffset(angle, facing);
+    for (const adjusted of [offset - 0.0001, offset + 0.0001]) {
+      if (Math.abs(adjusted) < halfAngle) offsets.push(adjusted);
+    }
+  }
+  offsets.sort((a, b) => a - b);
+  return offsets.map(offset => {
+    const dx = Math.cos(facing + offset);
+    const dy = Math.sin(facing + offset);
+    const distance = rayLength(dx, dy, range);
+    return project(player.x + dx * distance, player.y + dy * distance);
+  });
+}
+
+function canSee(character, facing, { halfAngle, range }) {
+  const dx = character.x - player.x;
+  const dy = character.y - player.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-8) return true;
+  if (distance > range || Math.abs(angleOffset(Math.atan2(dy, dx), facing)) > halfAngle) return false;
+  return rayLength(dx / distance, dy / distance, range) >= distance - 1e-8;
+}
+
+function polygon(points, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function line(from, to, color, width = 1) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+}
+
+function quad(x, y, w, d, color, z = 0) {
+  polygon([project(x, y, z), project(x + w, y, z), project(x + w, y + d, z), project(x, y + d, z)], color);
+}
+
+function prism({ x, y, w, d }, height, colors, base = 0) {
+  const z = base + height;
+  polygon([project(x, y + d, base), project(x + w, y + d, base), project(x + w, y + d, z), project(x, y + d, z)], colors[1]);
+  polygon([project(x + w, y, base), project(x + w, y + d, base), project(x + w, y + d, z), project(x + w, y, z)], colors[2]);
+  quad(x, y, w, d, colors[0], z);
+}
+
+function hash(x, y) {
+  return ((Math.imul(x + 17, 73856093) ^ Math.imul(y + 31, 19349663)) >>> 0) % 997 / 997;
+}
+
+const ground = document.createElement('canvas');
+ground.width = scene.width * 2;
+ground.height = scene.height * 2;
+const groundCtx = ground.getContext('2d', { alpha: false });
+
+function drawGround() {
+  const background = ctx.createLinearGradient(0, 0, 0, scene.height);
+  background.addColorStop(0, '#293639');
+  background.addColorStop(1, '#171e21');
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, scene.width, scene.height);
+  prism({ x: 0, y: 0, w: yard.width, d: yard.depth }, 12, ['#474d4b', '#303735', '#242e2e'], -12);
+
+  const outdoors = ['#626861', '#5e655e', '#656b64', '#59605a'];
+  const indoors = ['#656460', '#6a6862', '#5f605c', '#6b6a64'];
+  for (let y = 0; y < yard.depth; y++) {
+    for (let x = 0; x < yard.width; x++) {
+      const palette = x >= 1 && x < 6 && y >= 1 && y < 5 ? indoors : outdoors;
+      quad(x + 0.022, y + 0.022, 0.957, 0.957, palette[Math.floor(hash(x, y) * palette.length)]);
+      for (let index = 0; index < 8; index++) {
+        const u = hash(x * 11 + index, y * 3);
+        const v = hash(x * 3, y * 13 + index);
+        quad(x + 0.06 + u * 0.79, y + 0.06 + v * 0.79, 0.08, 0.024, index % 2 ? '#ffffff0f' : '#19232026');
+      }
+    }
+  }
+
+  for (const wall of wallRuns) quad(wall.x, wall.y, wall.w + 0.13, wall.d + 0.15, '#1b25265b');
+  for (let index = 0; index < 9; index++) quad(8.43 + index * 0.175, 3.65, 0.085, 0.075, '#c6a66c80');
+  for (let index = 0; index < 12; index++) quad(0.35 + index * 0.95, 8.82, 0.51, 0.065, '#a6b7a44f');
+  for (const edge of [{ x: 0, y: 0, w: yard.width, d: 0.10 }, { x: 0, y: 0.10, w: 0.10, d: yard.depth - 0.10 }]) {
+    prism(edge, 5, ['#7b8985', '#4c5b59', '#3f4d4c']);
+  }
+}
+
+function bakeGround() {
+  // Render the static ground once using the same projection as the moving objects.
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  drawGround();
+  ctx.restore();
+  groundCtx.drawImage(canvas, 0, 0);
+}
+
+function drawObject(object) {
+  const { x, y, w, d, kind } = object;
+  const wallColors = ['#a3aba4', '#76847f', '#62726e'];
+  if (kind === 'wall') {
+    prism(object, 36, wallColors);
+    return;
+  }
+  if (kind === 'window') {
+    const frame = ['#a5c3c1', '#749c9f', '#527b7f'];
+    prism(object, 10, wallColors);
+    prism({ x, y, w: 0.09, d }, 26, frame, 10);
+    prism({ x: x + w - 0.09, y, w: 0.09, d }, 26, frame, 10);
+    prism(object, 4, frame, 32);
+    prism({ x, y: y - 0.025, w, d: d + 0.05 }, 2, frame, 10);
+    return;
+  }
+  if (kind === 'generator') {
+    quad(x + 0.08, y + 0.055, w + 0.07, d + 0.09, '#2129279e');
+    prism(object, 14, ['#68716c', '#343e3c', '#283231']);
+    prism({ x: x + 0.07, y: y + 0.045, w: w - 0.14, d: d - 0.09 }, 12, ['#db7951', '#ac563e', '#804331'], 14);
+    prism({ x: x + 0.23, y: y + 0.17, w: 0.13, d: 0.11 }, 2, ['#eab78c', '#945f48', '#753a2d'], 26);
+    line(project(x + w, y + d * 0.7, 6), project(x + w + 0.29, y + d + 0.19), '#272e2b', 2);
+    return;
+  }
+  if (kind === 'pallet') {
+    quad(x + 0.05, y, w + 0.11, d + 0.11, '#2229228f');
+    const wood = ['#dfba80', '#ac8256', '#7f6447'];
+    prism({ x, y, w, d: 0.10 }, 5, wood, 2);
+    for (let slat = 0; slat < 4; slat++) {
+      prism({ x: x + slat * 0.18, y: y + 0.05, w: 0.147, d: d - 0.11 }, 23, wood, 2);
+    }
+    return;
+  }
+  prism(object, 15, ['#8a816d', '#6a6857', '#55594c']);
+  line(project(x, y + d * 0.5, 15), project(x + w, y + d * 0.5, 15), '#5d574a', 1);
+}
+
+function dot(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function screenLook(character, foot) {
+  const aim = project(character.x + character.look.x, character.y + character.look.y);
+  const distance = Math.hypot(aim.x - foot.x, aim.y - foot.y);
+  return { dx: (aim.x - foot.x) / distance, dy: (aim.y - foot.y) / distance };
+}
+
+function drawCharacter(character, role) {
+  const foot = project(character.x, character.y);
+  const { dx, dy } = screenLook(character, foot);
+  const step = character.moving ? Math.sin(character.stride) * 4 : 0;
+  const bob = Math.abs(step) * 0.32;
+  const colors = characterColors[role];
+
+  ctx.fillStyle = '#121b1aa1';
+  ctx.beginPath();
+  ctx.ellipse(foot.x, foot.y, 12, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineCap = 'round';
+  line({ x: foot.x - 3, y: foot.y - 10 - bob }, { x: foot.x - 4 + dx * step, y: foot.y - 1 + dy * step }, '#273631', 4);
+  line({ x: foot.x + 3, y: foot.y - 10 - bob }, { x: foot.x + 4 - dx * step, y: foot.y - 1 - dy * step }, '#34433b', 4);
+  line({ x: foot.x, y: foot.y - 10 - bob }, { x: foot.x, y: foot.y - 19 - bob }, colors.coat, 11);
+  line({ x: foot.x - 4, y: foot.y - 19 - bob }, { x: foot.x + 4, y: foot.y - 19 - bob }, colors.shoulders, 5);
+  dot(foot.x + dx * 1.5, foot.y - 25 - bob, 4.6, colors.head);
+  dot(foot.x + dx * 3.2, foot.y - 24 - bob + dy, 2.5, colors.face);
+  ctx.lineCap = 'butt';
+}
+
+function shadeOutsideSight(boundary) {
+  const foot = project(player.x, player.y);
+  ctx.beginPath();
+  ctx.rect(0, 0, scene.width, scene.height);
+  ctx.moveTo(foot.x, foot.y);
+  for (const point of boundary) ctx.lineTo(point.x, point.y);
+  ctx.closePath();
+  ctx.fillStyle = '#16212c94';
+  ctx.fill('evenodd');
+}
+
+function drawAimGuide() {
+  const foot = project(player.x, player.y);
+  const { dx, dy } = screenLook(player, foot);
+  const facing = Math.atan2(player.look.y, player.look.x);
+  const directionX = Math.cos(facing);
+  const directionY = Math.sin(facing);
+  const openDistance = rayLength(directionX, directionY, 1.5);
+  const end = project(player.x + directionX * openDistance, player.y + directionY * openDistance);
+  const length = Math.min(32, Math.hypot(end.x - foot.x, end.y - foot.y));
+  ctx.strokeStyle = '#c9f5daba';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.ellipse(foot.x, foot.y, 11, 5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  if (length > 13) {
+    line({ x: foot.x + dx * 13, y: foot.y + dy * 13 }, { x: foot.x + dx * length, y: foot.y + dy * length }, '#bbf7c9', 2);
+  }
+}
+
+function blocked(x, y) {
+  const r = player.radius;
+  if (x < r || y < r || x > yard.width - r || y > yard.depth - r) return true;
+  return obstacles.some(box => {
+    const dx = x - Math.max(box.x, Math.min(x, box.x + box.w));
+    const dy = y - Math.max(box.y, Math.min(y, box.y + box.d));
+    return dx * dx + dy * dy < r * r;
+  });
+}
+
+function pressed(first, second) {
+  return Number(keys.has(first) || keys.has(second));
+}
+
+function update(seconds) {
+  const horizontal = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
+  const vertical = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp');
+  player.moving = false;
+
+  if (horizontal || vertical) {
+    const direction = unprojectVector(horizontal, vertical);
+    const distance = Math.hypot(direction.x, direction.y);
+    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const step = (running ? 4.2 : 2.6) * seconds / distance;
+    const nextX = player.x + direction.x * step;
+    const nextY = player.y + direction.y * step;
+    if (!blocked(nextX, player.y)) {
+      player.moving ||= nextX !== player.x;
+      player.x = nextX;
+    }
+    if (!blocked(player.x, nextY)) {
+      player.moving ||= nextY !== player.y;
+      player.y = nextY;
+    }
+    if (player.moving) player.stride += seconds * (running ? 20 : 13);
+  }
+
+  if (pointer.active) {
+    const foot = project(player.x, player.y);
+    const direction = unprojectVector(pointer.x - foot.x, pointer.y - foot.y);
+    const distance = Math.hypot(direction.x, direction.y);
+    if (distance > 0.12) player.look = { x: direction.x / distance, y: direction.y / distance };
+  }
+}
+
+function draw() {
+  const facing = Math.atan2(player.look.y, player.look.x);
+  const profile = visionProfiles[player.role];
+  const visible = testCharacters.filter(character => canSee(character, facing, profile));
+  const ordered = [...objects, ...visible, player].sort((a, b) => a.x + a.y - b.x - b.y);
+  ctx.drawImage(ground, 0, 0, scene.width, scene.height);
+  for (const item of ordered) {
+    if (item === player) drawCharacter(item, player.role);
+    else if (item.look) drawCharacter(item, item === testCharacters[0] && player.role === 'survivor' ? 'killer' : 'survivor');
+    else drawObject(item);
+  }
+  shadeOutsideSight(sightBoundary(facing, profile));
+  drawAimGuide();
+}
+
+function prepareCanvas() {
+  canvas.width = ground.width;
+  canvas.height = ground.height;
+  bakeGround();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  draw();
+}
+
+function trackPointer(event) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = (event.clientX - rect.left) * scene.width / rect.width;
+  pointer.y = (event.clientY - rect.top) * scene.height / rect.height;
+  pointer.active = true;
+}
+
+canvas.addEventListener('pointerenter', trackPointer);
+canvas.addEventListener('pointermove', trackPointer);
+canvas.addEventListener('pointerleave', () => { pointer.active = false; });
+window.addEventListener('keydown', event => {
+  if (!movementKeys.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
+  keys.add(event.code);
+  event.preventDefault();
+});
+window.addEventListener('keyup', event => { keys.delete(event.code); });
+window.addEventListener('blur', () => { keys.clear(); pointer.active = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+const roleButtons = document.querySelectorAll('[data-role]');
+for (const button of roleButtons) {
+  button.addEventListener('click', () => {
+    player.role = button.dataset.role;
+    for (const option of roleButtons) option.setAttribute('aria-pressed', String(option === button));
+  });
+}
+document.querySelector('#reset').addEventListener('click', () => {
+  Object.assign(player, spawn, { look: { ...initialLook }, stride: 0, moving: false });
+  pointer.active = false;
+  keys.clear();
+});
+
+prepareCanvas();
+let previous = performance.now();
+function frame(now) {
+  update(Math.max(0, Math.min((now - previous) / 1000, 0.03)));
+  previous = now;
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
