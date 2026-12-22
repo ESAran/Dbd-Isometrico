@@ -1,22 +1,20 @@
 # DBD Isométrico
 
-Protótipo de perseguição em 2D isométrico. A partida local no Pátio da Fundição tem um assassino e quatro sobreviventes. Você controla um personagem e os bots ocupam os demais papéis.
-
-[Jogar no site](https://dbd-isometrico.duarans03.chatgpt.site)
+Partida de perseguição no Pátio da Fundição para até cinco jogadores em uma rede local. O servidor completa as vagas livres com bots por padrão.
 
 ## Jogar
 
-Para jogar sozinho, abra [etapa-7/index.html](etapa-7/index.html) e clique em **Iniciar partida**. Mantenha os arquivos da pasta juntos. A [etapa 6](etapa-6/index.html) continua disponível como versão anterior.
+Para jogar sozinho ou treinar, abra [etapa-8/index.html](etapa-8/index.html). Mantenha a pasta completa. [Versão publicada no site](https://dbd-isometrico.duarans03.chatgpt.site) · [Etapa 7 anterior](etapa-7/index.html)
 
-No celular, arraste o joystick esquerdo para andar e leve-o até a borda para correr. O direito orienta o olhar. O botão de ação muda conforme o objeto próximo. **Trocar** alterna sobreviventes no modo solo. O botão **Toque** mostra ou esconde os controles.
+No celular, use o joystick esquerdo para andar e leve-o à borda para correr. O direito orienta o olhar. O botão de ação muda conforme o objeto próximo.
 
 ## Computador e celular juntos
 
-1. Conecte os dispositivos à mesma rede privada. No Windows, abra [Jogar em rede.cmd](etapa-7/Jogar%20em%20rede.cmd). Também é possível executar `node etapa-7/servidor.cjs` na pasta do projeto com Node.js 20 ou superior.
-2. No computador, abra [a sala local](http://localhost:8080/sala). No celular, abra o endereço **Rede local** exibido na janela do servidor. Se houver vários, use o IP da conexão com o roteador.
-3. Escolham os papéis antes do início. O primeiro a entrar é o líder e controla o início e o reinício. Mantenha a janela do servidor aberta enquanto jogam. Ctrl+C encerra a sala.
+1. Conecte os dispositivos à mesma rede privada. No Windows, execute [Jogar em rede.cmd](etapa-8/Jogar%20em%20rede.cmd) na pasta baixada. Outra opção é executar `node etapa-8/servidor.cjs` com Node.js 20 ou superior e abrir http://localhost:8080.
+2. Digite um apelido e escolha **Multiplayer local**. Convide os demais pelo QR Code do lobby.
+3. Escolham as vagas, ajustem as regras e confirmem **Estou pronto**. O líder inicia a partida. Para encerrar o servidor, pressione Ctrl+C na janela do servidor.
 
-O servidor oferece uma sala de até cinco pessoas, sem senha. Use somente em rede confiável, sem encaminhar portas para a internet. [Detalhes e testes da etapa 7](etapa-7/Relatorio.md).
+A sala funciona sem internet e sem senha. Use uma rede de confiança. [Instruções, limites e testes](etapa-8/Relatorio.md).
 
 ## Teclado e mouse
 

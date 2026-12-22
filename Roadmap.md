@@ -61,3 +61,7 @@ Avaliar partidas online, mapas com mais de um piso e maior variedade de personag
 ## 7. Controles por toque e rede local
 
 A [etapa 7](etapa-7/Relatorio.md) adicionou controles multitoque e uma sala experimental para computador e celular na mesma rede. Ainda falta avaliar o conforto em aparelhos físicos, a latência com vários dispositivos e o balanceamento entre tipos de controle. Partidas públicas pela internet continuam fora desta versão.
+
+## 8. Multiplayer local
+
+A [etapa 8](etapa-8/Relatorio.md) implementa servidor WebSocket local, QR Code, lobby com apelidos e prontidão, regras ajustáveis, bots, reconexão, espectador, placar e revanche. Próxima validação em aparelhos físicos com cinco pessoas na mesma rede.

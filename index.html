@@ -39,10 +39,12 @@
   [hidden] { display: none !important; }
   @media (max-width: 600px) { main { width: calc(100% - 24px); padding: 20px 0; } footer { padding: 10px; } }
 </style>
-<link rel="stylesheet" href="etapa-7/mobile.css">
+<link rel="stylesheet" href="etapa-8/mobile.css">
+<link rel="stylesheet" href="etapa-8/lobby.css">
+<div id="overlay"></div>
 <main>
   <header>
-    <div><p class="project">Pátio da Fundição · Etapa 7</p><h1>DBD Isométrico</h1></div>
+    <div><p class="project">Pátio da Fundição · Etapa 8</p><h1>DBD Isométrico</h1></div>
     <div class="actions">
       <div class="perspectives" role="group" aria-label="Perspectiva do jogador">
         <button type="button" data-role="survivor" aria-pressed="true">Sobrevivente</button>
@@ -53,7 +55,7 @@
       <button id="reset" type="button">Reiniciar</button>
     </div>
     <button id="touch" aria-pressed="false">Toque</button>
-    <span id="room" hidden></span>
+    <button id="back">Menu</button><button id="watch" hidden>Próximo</button><span id="room" hidden></span>
   </header>
   <section class="game" aria-label="Partida de fuga e resgate no Pátio da Fundição">
     <div class="stage"><canvas id="game" width="1120" height="560" aria-describedby="hint" aria-label="Mapa isométrico. Use WASD ou as setas para se mover, o mouse para olhar e E para interagir.">Este protótipo precisa de um navegador com suporte a Canvas 2D.</canvas>
@@ -83,6 +85,7 @@
     </footer>
   </section>
 </main>
-<script src="etapa-7/game.js"></script>
+<script src="etapa-8/game.js"></script>
+<script src="etapa-8/lobby.js"></script>
 </html>
 
