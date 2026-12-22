@@ -1,68 +1,82 @@
 # DBD Isométrico
 
-Um assassino persegue até quatro sobreviventes no Pátio da Fundição. Jogue sozinho com bots ou reúna até cinco pessoas na mesma rede, combinando computadores e celulares.
+Jogo de perseguição no navegador para **1 a 5 pessoas**. No Pátio da Fundição, um assassino enfrenta até quatro sobreviventes. Computadores e celulares podem jogar juntos na mesma rede local. Bots completam as vagas por padrão.
 
-| Quero jogar… | Por onde começo |
+| Quero… | Como começar |
 | --- | --- |
-| Sozinho ou em treinamento | Abra [index.html](index.html) no navegador do computador. |
-| Com amigos, como anfitrião | Execute `npm run dev` na raiz do projeto. [Ver passo a passo](#criar-a-sala-no-computador). |
-| Como convidado | Conecte-se à rede do anfitrião e escaneie o QR Code do lobby. |
-
-Se você baixou um ZIP, **extraia a pasta inteira** antes de abrir o jogo. A raiz do projeto é a pasta que contém `package.json`, `index.html` e este README. Mantenha as subpastas no lugar.
+| Jogar sozinho ou treinar | Baixe o projeto, extraia o ZIP e abra `index.html` no navegador. |
+| Criar uma sala | No computador, execute `npm run dev` na pasta do projeto e abra [localhost:8080](http://localhost:8080). |
+| Entrar como convidado | Conecte-se à rede do anfitrião e abra o QR Code ou link de convite. Não precisa baixar o projeto. |
 
 ## Como jogar
 
+### Baixar o jogo
+
+Para jogar sozinho ou hospedar uma sala, baixe o ZIP pelo [GitHub](https://github.com/ESAran/Dbd-Isometrico/archive/refs/heads/main.zip) ou pelo [GitLab](https://gitlab.com/jogos9564952/dbd-isometrico/-/archive/main/dbd-isometrico-main.zip). **Extraia a pasta inteira** e mantenha as subpastas juntas. A raiz do projeto é a pasta que contém `index.html`, `package.json` e `README.md`.
+
+Se preferir usar Git, escolha um dos comandos abaixo e execute-o na pasta onde quer guardar o jogo.
+
+**GitHub**
+
+```sh
+git clone https://github.com/ESAran/Dbd-Isometrico.git "dbd isométrico"
+```
+
+**GitLab**
+
+```sh
+git clone https://gitlab.com/jogos9564952/dbd-isometrico.git "dbd isométrico"
+```
+
+Depois de clonar, entre na pasta com `cd "dbd isométrico"`.
+
 ### Solo e treinamento
 
-1. Abra `index.html` e selecione **Jogar sozinho** para disputar uma partida com bots. Escolha **Treinamento** para explorar o mapa e praticar o uso de obstáculos sem iniciar a rodada.
-2. A partida solo começa como sobrevivente. Para jogar do outro lado, selecione **Assassino** no topo da tela e clique em **Iniciar partida**. Mudar de papel durante uma partida solo reinicia a rodada.
-3. Em **Configurações**, ajuste o som e os controles de toque. O modo solo funciona offline e dispensa o servidor.
+Abra o arquivo `index.html` da pasta local. O modo solo funciona offline, sem Node.js.
+
+- **Jogar sozinho** inicia uma partida com bots. Na primeira partida, você começa como sobrevivente.
+- **Treinamento** permite explorar o mapa e praticar com janelas e pallets. Para começar uma partida como assassino, selecione **Assassino** no topo e clique em **Iniciar partida**. Trocar de papel durante uma rodada solo reinicia o cenário.
+- **Configurações** permite ajustar o som e os controles de toque.
 
 ### Multiplayer local
 
 #### Criar a sala no computador
 
-**Preparação no computador do anfitrião**
-
-1. Instale o [Node.js](https://nodejs.org/) com o npm. Use uma versão LTS do Node.js a partir da 20. Quem entra como convidado precisa apenas do navegador.
-2. Abra um terminal na pasta que contém `package.json`. No Windows, abra essa pasta no Explorador de Arquivos, digite `cmd` na barra de endereço e pressione Enter.
-3. Confira se os dois comandos abaixo mostram as versões instaladas.
+1. Instale o [Node.js com npm](https://nodejs.org/). Use uma versão LTS compatível com o projeto (Node.js 20 ou superior). As bibliotecas estão incluídas em `vendor/`, por isso **não é preciso executar `npm install`**.
+2. Abra um terminal na raiz do projeto. No Windows, abra a pasta que contém `package.json` no Explorador de Arquivos, digite `cmd` na barra de endereço e pressione Enter.
+3. Na primeira vez, confira se os comandos abaixo mostram as versões instaladas.
 
    ```sh
    node --version
    npm --version
    ```
 
-   Se algum comando não for reconhecido, confira a instalação e abra um novo terminal. As bibliotecas do jogo já estão em `vendor/`. Você pode pular `npm install` e jogar sem internet.
-
-**A cada sessão**
-
-1. Conecte o computador e os convidados à mesma rede privada. O computador pode usar cabo e os celulares podem usar o Wi-Fi do mesmo roteador.
-2. Na raiz do projeto, inicie o servidor.
+4. Conecte todos à mesma rede privada. O computador pode usar cabo e os celulares podem usar o Wi-Fi do mesmo roteador. Execute o comando abaixo para iniciar a sala.
 
    ```sh
    npm run dev
    ```
 
-3. Quando o terminal mostrar **Computador** e **Convites**, abra [http://localhost:8080](http://localhost:8080) no navegador do anfitrião. Digite seu apelido e clique em **Multiplayer local**. A primeira pessoa a entrar recebe a estrela de líder.
-4. Mostre o QR Code do lobby ou use **Copiar endereço**. O endereço de **Convites** no terminal também funciona. Se aparecerem vários endereços, selecione no lobby o IP da conexão com o roteador.
-5. Mantenha o terminal aberto durante as partidas. Para encerrar a sala, pressione **Ctrl+C** nele.
+5. Mantenha o terminal aberto. Quando aparecerem **Computador** e **Convites**, abra [http://localhost:8080](http://localhost:8080) no computador que iniciou o servidor. Digite seu apelido e selecione **Multiplayer local**.
+6. Mostre o QR Code do lobby ou clique em **Copiar endereço**. Se aparecerem vários endereços, selecione o IP da conexão com o roteador. O QR Code acompanha a seleção.
 
-`npm start` também inicia o servidor. Use apenas um dos dois comandos por vez.
+Nas próximas sessões, basta abrir o terminal na mesma pasta e repetir os passos 4 a 6. `npm start` inicia o mesmo servidor que `npm run dev`. Use um deles por vez. Para encerrar a sala, pressione **Ctrl+C** no terminal.
 
 #### Entrar pelo celular ou por outro computador
 
-1. Conecte-se ao mesmo Wi-Fi do anfitrião. No celular, escaneie o QR Code com a câmera e abra o link. Também é possível colar o endereço compartilhado no navegador.
-2. Digite seu apelido e toque em **Entrar na sala**. Os convidados só precisam do navegador.
-3. Escolha uma vaga de sobrevivente ou de assassino. Para liberar a sua vaga, selecione outra disponível.
+1. Conecte-se à mesma rede do anfitrião. Escaneie o QR Code ou abra o endereço de **Convites** no navegador. O link termina em `/sala`. Use o endereço compartilhado pelo anfitrião, pois `localhost` aponta para o seu próprio dispositivo.
+2. Digite seu apelido e toque em **Entrar na sala**. O jogo atribui uma vaga automaticamente. Para mudar de papel, toque em **Ocupar vaga** na posição desejada.
+3. Se a rodada já começou, aguarde o retorno ao lobby. Para voltar após uma queda de conexão, mantenha a mesma aba aberta.
 
 #### Iniciar a partida e pedir revanche
 
-- O líder pode abrir **Configurações da partida** para ajustar vagas, quantidade de geradores, tempos de interação, velocidade, visão e sorteio do assassino. Alterar uma regra cancela as confirmações anteriores.
-- Por padrão, bots ocupam as vagas livres. Com o preenchimento desativado, é preciso ter pelo menos uma pessoa de cada lado.
-- Todos, inclusive o líder, devem clicar em **Estou pronto**. O líder então seleciona **Iniciar partida**.
+- A primeira pessoa a entrar recebe a estrela de líder. Em **Configurações da partida**, o líder pode ajustar as vagas, os geradores, os tempos de interação, a velocidade, a visão e o sorteio do assassino. Alterar uma regra cancela as confirmações de todos.
+- Com os bots desativados, é preciso ter pelo menos um jogador de cada lado. Para uma partida em dupla, um pode ocupar a vaga de assassino e o outro uma de sobrevivente.
+- Todos, inclusive o líder, devem confirmar **Estou pronto**. O líder então seleciona **Iniciar partida**.
 - Quem escapar pode assistir aos sobreviventes livres. Use **Próximo** para alternar entre eles quando houver mais de um.
-- Ao final, o líder pode escolher **Revanche** ou **Voltar ao lobby**. Para revezar o papel de assassino, ative a alternância antes da partida.
+- Após a rodada, o líder pode escolher **Revanche** ou **Voltar ao lobby**. Para revezar o papel de assassino, ative a alternância antes da partida.
+
+A sala funciona sem internet em uma rede local de confiança. Não há senha nem criptografia. Evite redes públicas e não exponha a porta do servidor à internet.
 
 ### Objetivos e regras
 
@@ -72,7 +86,7 @@ Se você baixou um ZIP, **extraia a pasta inteira** antes de abrir o jogo. A rai
 
 **Perseguição.** O olhar é independente do movimento. Ambos os lados podem pular janelas. Sobreviventes podem derrubar e saltar pallets. O assassino pode quebrá-los ou procurar outro caminho. O batimento cardíaco avisa o sobrevivente quando o assassino está próximo.
 
-**Fim da rodada.** A primeira fuga mantém a partida em andamento. Quando ninguém está livre ou sendo carregado, os sobreviventes que continuam nos ganchos são eliminados. O placar mostra fugas, eliminações e a contribuição de cada sobrevivente.
+**Fim da rodada.** A partida continua enquanto houver alguém livre ou sendo carregado. Quando não houver mais ninguém nessas condições, quem ficou nos ganchos é eliminado. No multiplayer, o placar mostra o resultado de cada sobrevivente, seus resgates e sua participação no total de reparos.
 
 ### Controles
 
@@ -90,13 +104,13 @@ No celular, experimente a tela horizontal. Para correr olhando para trás, mova 
 
 | Problema | O que verificar |
 | --- | --- |
+| O terminal não reconhece `node` ou `npm` | Confira a instalação do Node.js com npm e reabra o terminal. |
+| O npm não encontra `package.json` | Abra o terminal na pasta extraída que contém esse arquivo. |
 | O celular não abre o convite | Use o endereço do QR Code. No celular, `localhost` aponta para o próprio aparelho. Confira se a rede de convidados isola dispositivos e se o firewall permite Node.js na rede privada. |
 | O menu pede para iniciar o servidor | Abrir o HTML diretamente serve para solo e treinamento. Para multiplayer, entre pelo endereço do servidor. |
 | O botão de iniciar está desabilitado | Confira as confirmações de todos e se alguém está reconectando. |
 | A conexão caiu | Mantenha a mesma aba aberta. Um bot assume temporariamente e a vaga fica reservada por até 30 segundos após a detecção da queda. Sair pelo botão libera a vaga. |
 | A porta 8080 está ocupada | Verifique se outra janela já está executando o servidor. Se estiver, use a sala existente ou encerre essa instância antes de abrir outra. |
-
-A sala local usa uma rede de confiança, sem senha ou criptografia. Evite redes públicas e não exponha a porta do servidor à internet.
 
 ## Estrutura do projeto
 
@@ -108,12 +122,12 @@ A sala local usa uma rede de confiança, sem senha ou criptografia. Evite redes 
 | `src/server/` | Servidor HTTP e WebSocket, convites e gerenciamento da sala |
 | `tests/` | Testes de rede e simulações de partida |
 | `vendor/` | Bibliotecas WebSocket e QR Code com suas licenças |
-| `docs/` | Planejamento, decisões de design, imagens e relatório atual |
+| `docs/` | Planejamento, decisões de design e relatório atual |
 | `archive/` | Protótipos das etapas 1 a 7 e estudo de mapa, com os registros de cada versão |
 
 ## Testes
 
-Na raiz, execute o teste de integração com Node.js. Ele inicia uma sala temporária na porta 18081 e a encerra ao terminar.
+Na raiz, execute o teste de integração com npm. Ele inicia uma sala temporária na porta 18081 e a encerra ao terminar.
 
 ```sh
 npm test
